@@ -16,7 +16,7 @@ v1.0 使用 Verilog 实现简单的阻塞式 Cache，并搭建配套 UVM 验证�
 
 这一版本没有进行深入的微架构优化，也没有设定 PPA 或验证覆盖率的验收要求。**v1.0 已按其学习和实践范围完成**，保留设计与验证代码供阅读、比较和复用；它不代表经过完整覆盖率闭合或工程签核的 Cache IP。
 
-设计位于 [Design/Cache](Design/Cache)，验证环境位于 [verif_env](verif_env)，架构说明见 [v1.0 技术文档](Architecture/Cache_Technical_Report.md)。
+设计位于 [Design/Cache_v1.0](Design/Cache_v1.0)，验证环境位于 [verif_env](verif_env)，架构说明见 [v1.0 技术文档](Architecture/Cache_Technical_Report.md)。
 
 ### Cache v2.0：重新设计的非阻塞 DCache，开发中
 
@@ -83,9 +83,9 @@ v2.0 将验证点闭合与覆盖率作为开发要求，包含功能覆盖率、
 
 | 路径 | 内容 |
 | --- | --- |
-| [Design/Cache](Design/Cache) | v1.0 Verilog 设计 |
+| [Design/Cache_v1.0](Design/Cache_v1.0) | v1.0 Verilog 设计 |
 | [verif_env](verif_env) | v1.0 UVM 验证环境 |
-| [Design/DCacheMSHR](Design/DCacheMSHR/README.md) | v2.0 SpinalHDL 设计、参数及生成方法 |
+| [Design/Cache_v2.0](Design/Cache_v2.0/README.md) | v2.0 SpinalHDL 设计、参数及生成方法 |
 | [verif_mshr](verif_mshr/README.md) | v2.0 IP 验证入口；WBB、MSHR 分别使用 sim_wbb、sim_mshr |
 | [RefModel/Cache](RefModel/Cache/README.md) | C++ Cache 及模块参考模型 |
 | [RefModel/MEM](RefModel/MEM/README.md) | C++ 稀疏内存 |

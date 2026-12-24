@@ -90,7 +90,7 @@ help:
 # Generate RTL and SV parameters from the same Scala CacheConfig.
 WBB_ENTRIES ?= 4
 generate:
-	cd ../../Design/DCacheMSHR && sbt "runMain furina.dcache.WbbVerificationVerilog ../../verif_mshr/generated/wbb $(WBB_ENTRIES)"
+	cd ../../Design/Cache_v2.0 && sbt "runMain furina.dcache.WbbVerificationVerilog ../../verif_mshr/generated/wbb $(WBB_ENTRIES)"
 
 # Standalone SV/C++ ABI check; does not run a DUT functional case.
 check_dpi: $(DIRS)

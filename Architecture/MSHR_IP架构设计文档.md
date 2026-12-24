@@ -38,7 +38,7 @@ MSHR位于Cache请求提交、内存读通道、整行填充和响应重放之�
 | 【当前配置】 | 当前独立验证采用的范围，不代表所有可选协议都已定案 | 每拍最多一次alloc或merge；读响应至少晚于其请求一个采样沿 |
 | 【待确认】 | 现有架构和IO不足以唯一决定 | 热复位取消与旧响应隔离 |
 
-主要出处为 [Cache架构文档v2](Cache架构设计文档v2.md) §3、§4、§7、§10.4、§11、§12.3/12.4、§13；[设计问题与取舍记录](设计问题与取舍记录.md) §3、§7.2用于解释这些决定。端口由 [Mshr的IO声明](../Design/DCacheMSHR/src/main/scala/furina/dcache/Mshr.scala)及 [Bundles定义](../Design/DCacheMSHR/src/main/scala/furina/dcache/Bundles.scala)识别，不把声明之后的实现当作规格。
+主要出处为 [Cache架构文档v2](Cache架构设计文档v2.md) §3、§4、§7、§10.4、§11、§12.3/12.4、§13；[设计问题与取舍记录](设计问题与取舍记录.md) §3、§7.2用于解释这些决定。端口由 [Mshr的IO声明](../Design/Cache_v2.0/src/main/scala/furina/dcache/Mshr.scala)及 [Bundles定义](../Design/Cache_v2.0/src/main/scala/furina/dcache/Bundles.scala)识别，不把声明之后的实现当作规格。
 
 Cache架构§13原有“同步复位”描述与用户最新决定不同，MSHR按本文的异步低有效要求执行。字段宽度和默认参数的整理不等于已经验证全部参数组合。文中抽象状态、计数和保持职责均不要求使用同名寄存器。
 

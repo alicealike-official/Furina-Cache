@@ -26,10 +26,10 @@ WBB和MSHR内部专属验证点分别由对应IP文件维护，本文件保留�
 - [DCache顶层集成与连接说明](../../Architecture/DCache顶层集成与连接说明.md)：实际字段来源、接受/提交沿、冻结范围及集成不变量；静态核对不改变验证点闭合状态。
 - [Cache架构设计文档v2](../../Architecture/Cache架构设计文档v2.md)
 - [设计问题与取舍记录](../../Architecture/设计问题与取舍记录.md)
-- [CacheConfig参数定义](../../Design/DCacheMSHR/src/main/scala/furina/dcache/CacheConfig.scala)
-- [DCache模块](../../Design/DCacheMSHR/src/main/scala/furina/dcache/DCache.scala)
-- [CacheMem](../../Design/DCacheMSHR/src/main/scala/furina/dcache/CacheMem.scala)
-- [替换策略](../../Design/DCacheMSHR/src/main/scala/furina/dcache/ReplacePolicy.scala)
+- [CacheConfig参数定义](../../Design/Cache_v2.0/src/main/scala/furina/dcache/CacheConfig.scala)
+- [DCache模块](../../Design/Cache_v2.0/src/main/scala/furina/dcache/DCache.scala)
+- [CacheMem](../../Design/Cache_v2.0/src/main/scala/furina/dcache/CacheMem.scala)
+- [替换策略](../../Design/Cache_v2.0/src/main/scala/furina/dcache/ReplacePolicy.scala)
 
 ## 3. 分类索引
 
@@ -310,7 +310,7 @@ WBB和MSHR内部专属验证点分别由对应IP文件维护，本文件保留�
 | --- | --- | --- | --- | --- |
 | E-01 | 默认时钟复位检查 | 会话内 VCS O-2018.09-SP2 运行至230 ns，CLK_RST_PASS，0 error/fatal | TB时钟周期/高低宽度、启动复位脉宽与释放的基础运行证据 | 不能视为各模块复位位全检查、运行中复位或异步时序签核通过 |
 | E-02 | mshr_smoke_test | 会话内运行至700 ns，SMOKE_PASS，0 error/fatal；有FRAMEWORK_ONLY警告 | DCT-001限定的三笔串行CPU事务、一次内存整行读与无写回 | 不能证明MSHR合并、满资源、RAW无气泡旁路、多Entry、WBB写回、替换策略或随机回归通过 |
-| E-03 | Scala SimHarness/AllTests/PolicyTests | Design/DCacheMSHR/README.md存在历史结果 | 可作为编写/复用场景的参考 | 本次未重跑，也未逐验证点核对，不能直接标为本清单已闭合 |
+| E-03 | Scala SimHarness/AllTests/PolicyTests | Design/Cache_v2.0/README.md存在历史结果 | 可作为编写/复用场景的参考 | 本次未重跑，也未逐验证点核对，不能直接标为本清单已闭合 |
 
 E-02对应历史 `mshr_smoke_test`。原 `verif_mshr/src/cache` 和相关test路径已被后续WBB环境替换，旧路径仅作为历史信息；保留DCT-001的原状态，正式闭合须登记可重现版本和日志。
 

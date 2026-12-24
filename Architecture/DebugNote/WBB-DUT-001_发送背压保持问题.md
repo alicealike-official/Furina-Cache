@@ -6,7 +6,7 @@
 
 已确认的问题是原发送仲裁缺少挂起请求保持：rrPtr 不动时，新槽完成 push 仍会改变 rotK，进而改变实际输出槽。错误发生在出口选择，原槽的数据没有被覆盖。只在握手时更新 issued 和轮询指针是必要条件，但不足以锁住已经呈现的请求。
 
-原 C++ 参考模型也会重新扫描候选，因此曾与错误的 DUT 一致。现有修复已同时覆盖两处：[设计源码](../../Design/DCacheMSHR/src/main/scala/furina/dcache/WriteBackBuffer.scala)用 sendHold/sendHoldIdx 保持槽号；[参考模型](../../RefModel/Cache/WriteBackBuffer.hpp)用 sendHold_/sendHoldIdx_ 保持同一槽。模型先取得沿前请求，再更新保持状态并处理 push，保证同拍新候选不会抢占。
+原 C++ 参考模型也会重新扫描候选，因此曾与错误的 DUT 一致。现有修复已同时覆盖两处：[设计源码](../../Design/Cache_v2.0/src/main/scala/furina/dcache/WriteBackBuffer.scala)用 sendHold/sendHoldIdx 保持槽号；[参考模型](../../RefModel/Cache/WriteBackBuffer.hpp)用 sendHold_/sendHoldIdx_ 保持同一槽。模型先取得沿前请求，再更新保持状态并处理 push，保证同拍新候选不会抢占。
 
 背压时记录当前槽并持续输出其地址、数据和 ID；ready 恢复的握手沿仍交付旧请求，握手后才清保持、置对应 issued、推进轮询指针；复位清保持。合法协议禁止待发槽被覆盖或提前释放，因此保持槽号足以保持整笔请求。
 
@@ -30,7 +30,7 @@ WBB 已经把一笔请求放到 `send` 接口上，`send_valid=1`，但内存暂
 
 例如 `rrPtr=0` 时，如果只有槽 3 待发，扫描结果就是槽 3。此后即使 `rrPtr` 仍为 0，只要槽 0 也成为候选，扫描结果就变成槽 0。因此，“握手前不更新轮询起点”不足以保证“握手前不更换请求”。缺少的是对已经呈现的选择结果进行保持。
 
-源码位置：[WriteBackBuffer.scala](../../Design/DCacheMSHR/src/main/scala/furina/dcache/WriteBackBuffer.scala)。原发送仲裁直接将组合计算出的 `sendIdx` 用于输出，没有挂起选择的寄存器。
+源码位置：[WriteBackBuffer.scala](../../Design/Cache_v2.0/src/main/scala/furina/dcache/WriteBackBuffer.scala)。原发送仲裁直接将组合计算出的 `sendIdx` 用于输出，没有挂起选择的寄存器。
 
 ## ID 3 怎样变成 ID 0
 
@@ -107,10 +107,10 @@ WBB 已经把一笔请求放到 `send` 接口上，`send_valid=1`，但内存暂
 
 上述中间结果的运行编号为 `run_20261119_090639_803377`。待测 RTL 的 SHA-256 为 `7e55ed10a7f44bdcd8083c43010a7402ee6e4af62e454aaef1d50454c159b3f7`。
 
-- [参考模型修复前的回归汇总](../../Design/DCacheMSHR/simWorkspace/wbb-send-hold-fix/run_20261119_090639_803377/summary.md)
-- [背压定向日志](../../Design/DCacheMSHR/simWorkspace/wbb-send-hold-fix/run_20261119_090639_803377/strict/log/wbb_send_backpressure_test_p10_s1.log)
-- [延迟 push 日志](../../Design/DCacheMSHR/simWorkspace/wbb-send-hold-fix/run_20261119_090639_803377/delayed/log/wbb_delayed_push_test_p10_s1.log)
-- [随机 seed 2 日志](../../Design/DCacheMSHR/simWorkspace/wbb-send-hold-fix/run_20261119_090639_803377/strict/log/wbb_random_test_p10_s2.log)
+- [参考模型修复前的回归汇总](../../Design/Cache_v2.0/simWorkspace/wbb-send-hold-fix/run_20261119_090639_803377/summary.md)
+- [背压定向日志](../../Design/Cache_v2.0/simWorkspace/wbb-send-hold-fix/run_20261119_090639_803377/strict/log/wbb_send_backpressure_test_p10_s1.log)
+- [延迟 push 日志](../../Design/Cache_v2.0/simWorkspace/wbb-send-hold-fix/run_20261119_090639_803377/delayed/log/wbb_delayed_push_test_p10_s1.log)
+- [随机 seed 2 日志](../../Design/Cache_v2.0/simWorkspace/wbb-send-hold-fix/run_20261119_090639_803377/strict/log/wbb_random_test_p10_s2.log)
 
 ### DUT 和参考模型均修复后的最终结果
 
@@ -126,10 +126,10 @@ WBB 已经把一笔请求放到 `send` 接口上，`send_valid=1`，但内存暂
 
 运行编号：`run_20261119_091354_561422`。DUT SHA-256 仍为 `7e55ed10a7f44bdcd8083c43010a7402ee6e4af62e454aaef1d50454c159b3f7`；修复后参考模型 SHA-256 为 `4e388c0ee239f54ad2a2f86e31df649500bedc68e413d1f01f506d0b7ee29d89`。
 
-- [最终回归汇总](../../Design/DCacheMSHR/simWorkspace/wbb-send-hold-fix/run_20261119_091354_561422/summary.md)
-- [最终背压定向日志](../../Design/DCacheMSHR/simWorkspace/wbb-send-hold-fix/run_20261119_091354_561422/strict/log/wbb_send_backpressure_test_p10_s1.log)
-- [最终延迟 push 日志](../../Design/DCacheMSHR/simWorkspace/wbb-send-hold-fix/run_20261119_091354_561422/delayed/log/wbb_delayed_push_test_p10_s1.log)
-- [最终随机 seed 2 日志](../../Design/DCacheMSHR/simWorkspace/wbb-send-hold-fix/run_20261119_091354_561422/strict/log/wbb_random_test_p10_s2.log)
+- [最终回归汇总](../../Design/Cache_v2.0/simWorkspace/wbb-send-hold-fix/run_20261119_091354_561422/summary.md)
+- [最终背压定向日志](../../Design/Cache_v2.0/simWorkspace/wbb-send-hold-fix/run_20261119_091354_561422/strict/log/wbb_send_backpressure_test_p10_s1.log)
+- [最终延迟 push 日志](../../Design/Cache_v2.0/simWorkspace/wbb-send-hold-fix/run_20261119_091354_561422/delayed/log/wbb_delayed_push_test_p10_s1.log)
+- [最终随机 seed 2 日志](../../Design/Cache_v2.0/simWorkspace/wbb-send-hold-fix/run_20261119_091354_561422/strict/log/wbb_random_test_p10_s2.log)
 
 本次沿用现有环境，没有新增验证程序，也没有修改用例、scoreboard、SVA、驱动、DPI 适配或回归脚本；临时副本的 63 个验证输入文件与仓库一致。这里只确认默认 4 槽配置下已有 26 组回归的结果，不代表其他参数或所有可能场景均已验证。
 
@@ -139,9 +139,9 @@ WBB 已经把一笔请求放到 `send` 接口上，`send_valid=1`，但内存暂
 
 ## 本次实际改了哪里
 
-设计修改位于 [WriteBackBuffer.scala 的发送仲裁部分](../../Design/DCacheMSHR/src/main/scala/furina/dcache/WriteBackBuffer.scala)：将轮询候选与实际输出槽分开，增加 `sendHold` 和 `sendHoldIdx`，在背压时记住当前槽，握手时才解除保持并更新对应槽的 issued 和轮询起点。默认 4 槽配置新增 1 位保持标志和 2 位槽号寄存器，没有额外复制 512 位行数据。
+设计修改位于 [WriteBackBuffer.scala 的发送仲裁部分](../../Design/Cache_v2.0/src/main/scala/furina/dcache/WriteBackBuffer.scala)：将轮询候选与实际输出槽分开，增加 `sendHold` 和 `sendHoldIdx`，在背压时记住当前槽，握手时才解除保持并更新对应槽的 issued 和轮询起点。默认 4 槽配置新增 1 位保持标志和 2 位槽号寄存器，没有额外复制 512 位行数据。
 
-本地 `Design/DCacheMSHR/rtl/WriteBackBuffer.v` 已重新生成，保持原来的低有效 `resetn` 接口。为了匹配现有 UVM 顶层的 `.reset(~rst_n)` 接线，本轮使用 `WbbVerificationVerilog` 在临时目录生成高有效 reset 的验证 RTL；没有修改验证顶层或原目录 `verif_mshr/generated/` 的文件。
+本地 `Design/Cache_v2.0/rtl/WriteBackBuffer.v` 已重新生成，保持原来的低有效 `resetn` 接口。为了匹配现有 UVM 顶层的 `.reset(~rst_n)` 接线，本轮使用 `WbbVerificationVerilog` 在临时目录生成高有效 reset 的验证 RTL；没有修改验证顶层或原目录 `verif_mshr/generated/` 的文件。
 
 上述路径和复位接线记录的是该次修复时的操作。后续目录整理将WBB生成文件移至`verif_mshr/generated/wbb/`，仿真入口及历史产物移至`verif_mshr/sim_wbb/`；本节的历史操作、结果和版本未因此改写，历史汇总链接使用`summary.relocated.md`迁移视图。
 

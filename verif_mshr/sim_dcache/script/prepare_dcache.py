@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-PROJECT = ROOT.parent / 'Design/DCacheMSHR'
+PROJECT = ROOT.parent / 'Design/Cache_v2.0'
 OUTPUT = ROOT / 'generated/dcache'
 
 

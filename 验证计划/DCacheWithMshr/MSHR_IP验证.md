@@ -29,8 +29,8 @@ case场景、检查方法、必须命中条件、实施顺序及全部81项编�
 - [MSHR IP架构设计文档](../../Architecture/MSHR_IP架构设计文档.md)：独立IO契约、时序边界、数据视图及待确认扩展；新增文档不改变已登记的执行状态。
 - [Cache架构设计文档v2](../../Architecture/Cache架构设计文档v2.md)
 - [设计问题与取舍记录](../../Architecture/设计问题与取舍记录.md)
-- [CacheConfig参数定义](../../Design/DCacheMSHR/src/main/scala/furina/dcache/CacheConfig.scala)
-- [MSHR模块](../../Design/DCacheMSHR/src/main/scala/furina/dcache/Mshr.scala)
+- [CacheConfig参数定义](../../Design/Cache_v2.0/src/main/scala/furina/dcache/CacheConfig.scala)
+- [MSHR模块](../../Design/Cache_v2.0/src/main/scala/furina/dcache/Mshr.scala)
 - [MSHR模型](../../RefModel/Cache/MSHR.hpp)
 
 ## 3. 分类索引
@@ -228,7 +228,7 @@ case场景、检查方法、必须命中条件、实施顺序及全部81项编�
 
 RTL/模型/环境版本及逐组命令见[框架JSON](../../verif_mshr/sim_mshr/work/framework/run_20261120_103457_803704/summary.json)与[输入哈希](../../verif_mshr/sim_mshr/work/framework/run_20261120_103457_803704/inputs.json)。本轮未关闭任何完整验证点，后续按case规划补齐必要子条件再闭合。
 
-[设计README](../../Design/DCacheMSHR/README.md) 中的Scala测试结果保留为历史参考，MSHR IP各条仍需绑定本层test、检查器和实际覆盖证据。
+[设计README](../../Design/Cache_v2.0/README.md) 中的Scala测试结果保留为历史参考，MSHR IP各条仍需绑定本层test、检查器和实际覆盖证据。
 
 | 验证点编号 | DUT配置 / 策略 / 验证层级 | test / sequence | checker / assertion / coverage bin | RTL版本 / seed / 日志 | 结果 / 缺陷 / 豁免依据 |
 | --- | --- | --- | --- | --- | --- |

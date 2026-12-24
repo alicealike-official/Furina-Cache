@@ -93,7 +93,7 @@ help:
 MSHR_ENTRIES ?= 4
 MSHR_MAX_PENDING ?= 4
 generate:
-	cd ../../Design/DCacheMSHR && sbt "runMain furina.dcache.MshrVerificationVerilog ../../verif_mshr/generated/mshr $(MSHR_ENTRIES) $(MSHR_MAX_PENDING)"
+	cd ../../Design/Cache_v2.0 && sbt "runMain furina.dcache.MshrVerificationVerilog ../../verif_mshr/generated/mshr $(MSHR_ENTRIES) $(MSHR_MAX_PENDING)"
 
 run: vcs_simulate
 

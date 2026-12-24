@@ -62,7 +62,7 @@ make -C verif_mshr/sim_mshr check_framework
 
 ## 时钟、复位和参数
 
-[MSHR生成器](../Design/DCacheMSHR/src/main/scala/furina/dcache/MshrVerificationVerilog.scala)显式选择异步低有效复位，生成`resetn`端口；[TB顶层](tb/mshr_tb_top.sv)将`rst_n`直接连到`resetn`，没有高有效取反连接。clk/rst信号只有公共clock driver驱动。
+[MSHR生成器](../Design/Cache_v2.0/src/main/scala/furina/dcache/MshrVerificationVerilog.scala)显式选择异步低有效复位，生成`resetn`端口；[TB顶层](tb/mshr_tb_top.sv)将`rst_n`直接连到`resetn`，没有高有效取反连接。clk/rst信号只有公共clock driver驱动。
 
 `clk_rst_config`只在TB顶层创建，沿以下路径传递同一个对象：
 

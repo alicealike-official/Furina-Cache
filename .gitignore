@@ -33,3 +33,14 @@ verif_mshr/sim_dcache/work_all_regression.lock
 verif_mshr/generated/dcache/*.v
 verif_mshr/generated/dcache/*.log
 verif_mshr/generated/dcache/manifest.json
+
+# Python bytecode
+__pycache__/
+*.pyc
+*.pyo
+RefModel/v*/build/
+/gem5/
+/gem5-exp/
+/AICHAT/
+/cache-blog/
+/待办/

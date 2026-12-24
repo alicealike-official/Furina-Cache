@@ -7,7 +7,7 @@
 ## 1. 目录结构
 
 ```text
-Design/DCacheMSHR/
+Design/Cache_v2.0/
 ├── build.sbt                        # 独立工程（SpinalHDL 1.10.2 / Scala 2.11.12）
 ├── project/build.properties         # sbt 2.0.8
 ├── README.md
@@ -270,7 +270,7 @@ ALL TESTS PASSED
 ## 6. 运行方法
 
 ```bash
-cd Design/DCacheMSHR
+cd Design/Cache_v2.0
 
 # 生成 Verilog 到 rtl/DCache.v
 sbt run

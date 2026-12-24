@@ -34,11 +34,11 @@
 
 | 核对对象 | 负责内容 | 源码入口 |
 | --- | --- | --- |
-| DCache | 子模块连接、流水、准入/冻结、响应仲裁、push延迟 | [DCache.scala](../Design/DCacheMSHR/src/main/scala/furina/dcache/DCache.scala) |
-| 接口与参数 | CPU/内存/查询/replay字段，统一CacheConfig | [Bundles.scala](../Design/DCacheMSHR/src/main/scala/furina/dcache/Bundles.scala)、[CacheConfig.scala](../Design/DCacheMSHR/src/main/scala/furina/dcache/CacheConfig.scala) |
-| 存储体 | R1/R2输出对齐、W1/W2/CLR、inspect、逻辑2R2W bank | [CacheMem.scala](../Design/DCacheMSHR/src/main/scala/furina/dcache/CacheMem.scala)、[Ram2R2W.scala](../Design/DCacheMSHR/src/main/scala/furina/dcache/Ram2R2W.scala) |
-| 替换策略 | allocWay、onHit、onFill及同set更新 | [ReplacePolicy.scala](../Design/DCacheMSHR/src/main/scala/furina/dcache/ReplacePolicy.scala) |
-| 生成与库版本 | 默认FIFO策略、顶层时钟域、SpinalHDL 1.10.2 | [DCacheVerilog.scala](../Design/DCacheMSHR/src/main/scala/furina/dcache/DCacheVerilog.scala)、[build.sbt](../Design/DCacheMSHR/build.sbt) |
+| DCache | 子模块连接、流水、准入/冻结、响应仲裁、push延迟 | [DCache.scala](../Design/Cache_v2.0/src/main/scala/furina/dcache/DCache.scala) |
+| 接口与参数 | CPU/内存/查询/replay字段，统一CacheConfig | [Bundles.scala](../Design/Cache_v2.0/src/main/scala/furina/dcache/Bundles.scala)、[CacheConfig.scala](../Design/Cache_v2.0/src/main/scala/furina/dcache/CacheConfig.scala) |
+| 存储体 | R1/R2输出对齐、W1/W2/CLR、inspect、逻辑2R2W bank | [CacheMem.scala](../Design/Cache_v2.0/src/main/scala/furina/dcache/CacheMem.scala)、[Ram2R2W.scala](../Design/Cache_v2.0/src/main/scala/furina/dcache/Ram2R2W.scala) |
+| 替换策略 | allocWay、onHit、onFill及同set更新 | [ReplacePolicy.scala](../Design/Cache_v2.0/src/main/scala/furina/dcache/ReplacePolicy.scala) |
+| 生成与库版本 | 默认FIFO策略、顶层时钟域、SpinalHDL 1.10.2 | [DCacheVerilog.scala](../Design/Cache_v2.0/src/main/scala/furina/dcache/DCacheVerilog.scala)、[build.sbt](../Design/Cache_v2.0/build.sbt) |
 
 本次`DCache.scala`的SHA-256为`e8cf3d2ce578cfc9b642b6e91d1dc204763ef34b1d3e5cb319af4a1f49c07507`。以下连接名称以Scala层级为准，生成RTL的中间线名及展开形式可能变化，正式bind必须核对实际filelist和当轮生成版本。
 
@@ -561,7 +561,7 @@ CPU接受数 - CPU读/写响应完成数
 
 ## 13. 生成、验证入口和阅读索引
 
-当前项目默认main是`furina.dcache.DCacheVerilog`，生成目录为`Design/DCacheMSHR/rtl`，工厂固定为FifoPolicyFactory。FIFO/LRU/PLRU是编译期选择，改变策略需重新生成并同步TB/模型，不能只更改测试中的一个运行时字段。
+当前项目默认main是`furina.dcache.DCacheVerilog`，生成目录为`Design/Cache_v2.0/rtl`，工厂固定为FifoPolicyFactory。FIFO/LRU/PLRU是编译期选择，改变策略需重新生成并同步TB/模型，不能只更改测试中的一个运行时字段。
 
 WBB和MSHR独立环境分别位于`verif_mshr/sim_wbb`与`sim_mshr`，其生成物在`generated/wbb`与`generated/mshr`。它们验证各自IP，不自动替代DCache顶层接线、响应FIFO和淘汰原子组的验证。历史顶层`mshr_smoke_test`与当前独立MSHR环境同名test属于不同测试对象，应按版本及filelist区分。
 

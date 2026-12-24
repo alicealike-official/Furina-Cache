@@ -30,7 +30,7 @@ WBR-009流水重叠已由strict配置下的wbb_pipeline_test执行，默认4槽�
 
 - [Cache架构设计文档v2](../../Architecture/Cache架构设计文档v2.md)
 - [设计问题与取舍记录](../../Architecture/设计问题与取舍记录.md)
-- [CacheConfig参数定义](../../Design/DCacheMSHR/src/main/scala/furina/dcache/CacheConfig.scala)
+- [CacheConfig参数定义](../../Design/Cache_v2.0/src/main/scala/furina/dcache/CacheConfig.scala)
 - [WBB IP架构设计文档](../../Architecture/WBB_IP架构设计文档.md)
 - [WBB模型](../../RefModel/Cache/WriteBackBuffer.hpp)
 
@@ -253,7 +253,7 @@ R42真实DUT日志另有13个现存cover实例均命中。以下累计只读取�
 
 ### E15：当前配置与构建路径审查
 
-[生成器](../../Design/DCacheMSHR/src/main/scala/furina/dcache/WbbVerificationVerilog.scala)由同一CacheConfig生成RTL及SV参数。[当前SV参数](../../verif_mshr/generated/wbb/wbb_params_pkg.sv)、DUT端口与[DPI创建时的C++参数检查](../../verif_mshr/dpi/wbb_dpi.cpp)对应一致；R42中strict/delayed实际编译均通过，编译日志可从JSON的builds条目定位。
+[生成器](../../Design/Cache_v2.0/src/main/scala/furina/dcache/WbbVerificationVerilog.scala)由同一CacheConfig生成RTL及SV参数。[当前SV参数](../../verif_mshr/generated/wbb/wbb_params_pkg.sv)、DUT端口与[DPI创建时的C++参数检查](../../verif_mshr/dpi/wbb_dpi.cpp)对应一致；R42中strict/delayed实际编译均通过，编译日志可从JSON的builds条目定位。
 
 现有[dut.f](../../verif_mshr/sim_wbb/dut.f)/[tb.f](../../verif_mshr/sim_wbb/tb.f)统一使用`generated/wbb/WriteBackBuffer.v`及`generated/wbb/wbb_params_pkg.sv`。[Makefile](../../verif_mshr/sim_wbb/Makefile)的generate与check_dpi也已使用同一目录。原先指向旧`src/wbb/pkg`参数包的路径缺口已修复，并由E17的实际生成、编译和自检验证。
 

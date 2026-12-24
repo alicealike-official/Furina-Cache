@@ -10,11 +10,11 @@
 
 ## 本次改动
 
-[ReplacePolicy.scala](../../Design/DCacheMSHR/src/main/scala/furina/dcache/ReplacePolicy.scala)增加 allocWayMatches(setIndex, lockMask, matches) 查询。默认实现先算路号再取属性，保持其他策略可用；OrderedPolicy 为 FIFO/LRU 提供直接实现：按原偏好序检查未锁位置，首个可用位置的 matches 值直接参与合并。全锁时保持原队首默认行为。
+[ReplacePolicy.scala](../../Design/Cache_v2.0/src/main/scala/furina/dcache/ReplacePolicy.scala)增加 allocWayMatches(setIndex, lockMask, matches) 查询。默认实现先算路号再取属性，保持其他策略可用；OrderedPolicy 为 FIFO/LRU 提供直接实现：按原偏好序检查未锁位置，首个可用位置的 matches 值直接参与合并。全锁时保持原队首默认行为。
 
 原 allocWay 及替换顺序更新不变，不沿用 PPA-001 的路号选择改动。PLRU 使用默认属性查询，没有新增并行选择算法；本轮默认顶层仍是 FIFO。
 
-[DCache.scala](../../Design/DCacheMSHR/src/main/scala/furina/dcache/DCache.scala)预先构造每路的 valid&&dirty 属性，用策略属性查询产生 policyDirty，并将写回条件改为：
+[DCache.scala](../../Design/Cache_v2.0/src/main/scala/furina/dcache/DCache.scala)预先构造每路的 valid&&dirty 属性，用策略属性查询产生 policyDirty，并将写回条件改为：
 
 ```text
 evictDirty = hasVictim && !hasEmpty && policyDirty

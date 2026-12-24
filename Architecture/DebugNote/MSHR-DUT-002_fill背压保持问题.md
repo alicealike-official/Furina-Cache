@@ -35,7 +35,7 @@ python3 -B verif_mshr/sim_mshr/script/run_mshr_regression.py \
 
 ## 已确认的根因
 
-[设计源码](../../Design/DCacheMSHR/src/main/scala/furina/dcache/Mshr.scala)原来用 `priorityLowest(fillCand)` 直接选择 fill 的 Entry。高下标 Entry 的 fill 被阻塞时，较低 Entry 收到内存响应、进入 FILL，就会改变选择，导致目标和整行数据一起切换。
+[设计源码](../../Design/Cache_v2.0/src/main/scala/furina/dcache/Mshr.scala)原来用 `priorityLowest(fillCand)` 直接选择 fill 的 Entry。高下标 Entry 的 fill 被阻塞时，较低 Entry 收到内存响应、进入 FILL，就会改变选择，导致目标和整行数据一起切换。
 
 这与 WBB send、MSHR replay 同属“已呈现请求缺少保持”，但选择方式不同：fill 原来按低下标优先，没有轮询指针，也没有 rotK。错误不在于缺少轮询，而在于新的候选能替换尚未被接受的 fill。既有 `fillDone` 只在接受时置位的条件本身是正确的。
 
@@ -57,7 +57,7 @@ C++ 模型增加 `fillHoldValid_` 和 `fillHoldEntry_`，`pickFill()` 优先返�
 
 ## 当前端口条件与后续改进方向
 
-当前顶层 [DCache.scala](../../Design/DCacheMSHR/src/main/scala/furina/dcache/DCache.scala)把 `mshr.io.fillReady` 恒置为 True。fill 使用专用 W2 整行写通路，可以与 W1 等操作并行；Way Lock 保护填充目标。这里的“独立”指同一时钟下资源和操作可以并行，不表示跨时钟域异步传输。在当前集成条件下，fill 不会遭遇此次下游背压。
+当前顶层 [DCache.scala](../../Design/Cache_v2.0/src/main/scala/furina/dcache/DCache.scala)把 `mshr.io.fillReady` 恒置为 True。fill 使用专用 W2 整行写通路，可以与 W1 等操作并行；Way Lock 保护填充目标。这里的“独立”指同一时钟下资源和操作可以并行，不表示跨时钟域异步传输。在当前集成条件下，fill 不会遭遇此次下游背压。
 
 原设计“每拍最多一个内存响应，所以不需要 fill 仲裁”的推理，依赖 W2 能及时接收。每拍最多一笔是数量上限，不能单独保证这一笔当拍完成。一次 fill 的接受发生在一个握手沿，但等这个沿可以持续多拍：
 

@@ -1,7 +1,7 @@
 //-----------Cache------------//
-../../Design/Cache/D_Cache.v
-../../Design/Cache/fifo_counter.v
-../../Design/Cache/I_cache.v
+../../Design/Cache_v1.0/D_Cache.v
+../../Design/Cache_v1.0/fifo_counter.v
+../../Design/Cache_v1.0/I_cache.v
 //-----------Cache------------//
 
 //-----------memory------------//

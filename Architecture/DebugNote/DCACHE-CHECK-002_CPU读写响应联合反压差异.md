@@ -45,7 +45,7 @@ python3 -B verif_mshr/sim_dcache/script/run_dcache_regression.py \
 
 [Cache 架构文档 §9.3](../Cache架构设计文档v2.md#93-规则)规定读写任一响应队列满都冻结 Stage2 并反压 cpuReady；§11.1 也明确这不是只检查当前请求类型对应的队列。
 
-[Scala 顶层](../../Design/DCacheMSHR/src/main/scala/furina/dcache/DCache.scala)使用 `respFullAny = !rdFifo.io.push.ready || !wrFifo.io.push.ready`，同时用于 Stage1 准入和 Stage2 冻结，符合这条规格。
+[Scala 顶层](../../Design/Cache_v2.0/src/main/scala/furina/dcache/DCache.scala)使用 `respFullAny = !rdFifo.io.push.ready || !wrFifo.io.push.ready`，同时用于 Stage1 准入和 Stage2 冻结，符合这条规格。
 
 原 [C++ CacheTop 模型](../../RefModel/Cache/CacheTop.hpp)则使用 `respFullFor(isWrite)`：写请求只检查写响应队列，读请求只检查读响应队列。Stage1 传入新请求的 cpu_wrEn，Stage2 传入流水请求的 s2WrEn_。因此一条队列满、另一条尚未满时，模型可能继续接受或提交另一类型的请求，而 DUT 已经暂停。
 

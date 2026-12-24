@@ -106,7 +106,7 @@ def main():
     period = 1000.0 / args.frequency_mhz
     run = args.resume.resolve() if args.resume else Path(__file__).resolve().parent / 'work' / datetime.now().strftime('run_%Y%m%d_%H%M%S')
     run.mkdir(parents=True, exist_ok=bool(args.resume))
-    source = ROOT / 'Design/DCacheMSHR/rtl/DCache.v'
+    source = ROOT / 'Design/Cache_v2.0/rtl/DCache.v'
     manifest = {
         'top': 'DCache', 'frequency_mhz': args.frequency_mhz, 'period_ns': period,
         'mapping_corner': args.mapping_corner, 'abc_delay_target_ps': int(period * 1000),

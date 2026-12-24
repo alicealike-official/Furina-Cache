@@ -6,7 +6,7 @@
 
 ## 已确认的实现问题
 
-问题位于 [Mshr.scala 的 replay 仲裁](../../Design/DCacheMSHR/src/main/scala/furina/dcache/Mshr.scala)。原逻辑根据当前候选组合计算 rotK 和 replayIdx，然后直接选择该 Entry 当前 Slot 的类型、CPU ID 和数据，没有保持已经被背压的选择。
+问题位于 [Mshr.scala 的 replay 仲裁](../../Design/Cache_v2.0/src/main/scala/furina/dcache/Mshr.scala)。原逻辑根据当前候选组合计算 rotK 和 replayIdx，然后直接选择该 Entry 当前 Slot 的类型、CPU ID 和数据，没有保持已经被背压的选择。
 
 Entry3 挂起时，Entry0 接受 fill，使 entryFillDone(0) 在沿后置位，Entry0 随即成为重放候选。从轮询起点0重新扫描时，选择由 Entry3 变成 Entry0。fill 接受是合法事件，但它不能替换尚未握手的 replay。这里 rotK 只是候选相对扫描起点的偏移，计算本身没有出错，缺少的是输出选择保持。
 

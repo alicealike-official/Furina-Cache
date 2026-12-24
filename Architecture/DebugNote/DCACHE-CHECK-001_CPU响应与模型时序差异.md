@@ -32,7 +32,7 @@ smoke在地址0x1000依次提交读ID0、写0x12345678/ID1、读ID2。10 ns时�
 
 ## 已确认的结构差异
 
-[设计顶层](../../Design/DCacheMSHR/src/main/scala/furina/dcache/DCache.scala)的读写响应分别使用默认 StreamFifo。检查实际生成的 `Design/DCacheMSHR/rtl/DCache.v`，发现队列存储使用时钟沿同步读，队首数据进入读出寄存器，对应 valid 也经过寄存。空队列接受响应后，先变成非空，再在后续时钟沿完成读取，CPU 才能接受响应。
+[设计顶层](../../Design/Cache_v2.0/src/main/scala/furina/dcache/DCache.scala)的读写响应分别使用默认 StreamFifo。检查实际生成的 `Design/Cache_v2.0/rtl/DCache.v`，发现队列存储使用时钟沿同步读，队首数据进入读出寄存器，对应 valid 也经过寄存。空队列接受响应后，先变成非空，再在后续时钟沿完成读取，CPU 才能接受响应。
 
 原 [C++ CacheTop 模型](../../RefModel/Cache/CacheTop.hpp)直接使用 `!readQ_.empty()`、`readQ_.front()` 产生读响应，写队列同理。tick 中入队后，下次 eval 就能直接观察队首，没有同步读出的那一拍。这是能解释记录中整齐一拍偏移的明确模型差异。CacheMem 的 R1/R2 同步读已有建模，这次补的是 CPU 响应队列的存储读出阶段。
 

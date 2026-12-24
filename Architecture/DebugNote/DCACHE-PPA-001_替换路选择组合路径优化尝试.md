@@ -12,7 +12,7 @@
 
 ## 改了什么
 
-修改 [ReplacePolicy.scala](../../Design/DCacheMSHR/src/main/scala/furina/dcache/ReplacePolicy.scala) 的 OrderedPolicy.allocWay，FIFO 与 LRU 共用此方法；本轮默认顶层生成 FIFO。PLRU 不受此处修改影响。
+修改 [ReplacePolicy.scala](../../Design/Cache_v2.0/src/main/scala/furina/dcache/ReplacePolicy.scala) 的 OrderedPolicy.allocWay，FIFO 与 LRU 共用此方法；本轮默认顶层生成 FIFO。PLRU 不受此处修改影响。
 
 原路径是“检查各优先级位置是否可用 → 编码首个可用位置 k → 用 k 再索引 order 得到路号”。新路径是“各位置产生是否为首个可用位置的单一选中信号 → 选中位置的路号保留，其余位置置零 → 按位或合并路号”。这样尝试省去位置编码后再次动态选择路号的串行结构。
 

@@ -477,8 +477,8 @@ Stall ratio:        5.5%
 | 文件 | 用途 |
 |------|------|
 | `Architecture/Cache_Technical_Report.md` | Cache 架构文档 |
-| `Design/Cache/D_Cache.v` | D-Cache RTL |
-| `Design/Cache/I_cache.v` | I-Cache RTL |
+| `Design/Cache_v1.0/D_Cache.v` | D-Cache RTL |
+| `Design/Cache_v1.0/I_cache.v` | I-Cache RTL |
 | `Design/AXI/axi_master_micro_adapter.v` | AXI 适配器顶层 |
 | `Design/AXI/axi_master_micro_read_adapter.v` | AXI 读通道适配器 |
 | `Design/AXI/axi_master_micro_write_adapter.v` | AXI 写通道适配器 |
