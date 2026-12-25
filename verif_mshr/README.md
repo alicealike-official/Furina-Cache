@@ -4,9 +4,9 @@ WBB、MSHR和DCache顶层分别使用独立的仿真入口和生成目录，共�
 
 ## 一键全量回归
 
-在项目根目录执行：
 
 ```bash
+cd verif_mshr
 ./run_regression.sh
 ```
 

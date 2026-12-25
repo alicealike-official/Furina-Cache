@@ -131,7 +131,8 @@ def source_hashes():
         files += list((ENV / f'sim_{module}/script').glob('*.py'))
     for path in files:
         hashes[str(path.relative_to(ENV.parent))] = hashlib.sha256(path.read_bytes()).hexdigest()
-    for path in [Path(__file__), ENV.parent / 'run_regression.sh']:
+    # for path in [Path(__file__), ENV.parent / 'run_regression.sh']:
+    for path in [Path(__file__), ENV / 'run_regression.sh']:
         hashes[str(path.relative_to(ENV.parent))] = hashlib.sha256(path.read_bytes()).hexdigest()
     return hashes
 
