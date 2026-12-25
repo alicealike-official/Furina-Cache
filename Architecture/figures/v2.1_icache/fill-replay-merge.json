@@ -1,0 +1,66 @@
+{
+    "signal": [
+        {
+            "name": "clk",
+            "wave": "01.0.1.0.1.0.1.0.1.0"
+        },
+        {
+            "name": "memReadResp fire",
+            "wave": "1...0..............."
+        },
+        {
+            "name": "W2 fill fire",
+            "wave": "0...1...0..........."
+        },
+        {
+            "name": "Stage1 accept ID",
+            "wave": "x...=...x...........",
+            "data": [
+                "11"
+            ]
+        },
+        {
+            "name": "Stage2 merge ID",
+            "wave": "x.......=...x.......",
+            "data": [
+                "11"
+            ]
+        },
+        {
+            "name": "Replay fire ID",
+            "wave": "x.......=...=...x...",
+            "data": [
+                "10",
+                "11"
+            ]
+        },
+        {
+            "name": "validCnt / replayCnt",
+            "wave": "=...........=...=...",
+            "data": [
+                "1 / 0",
+                "2 / 1",
+                "0 / 0"
+            ]
+        },
+        {
+            "name": "release Entry",
+            "wave": "0...........1...0..."
+        },
+        {
+            "name": "FillData owned",
+            "wave": "0...1...........0..."
+        },
+        {
+            "name": "Way Lock",
+            "wave": "1...............0..."
+        }
+    ],
+    "head": {
+        "text": "ICache v2.1   Append on tail replay (state before each edge)",
+        "tick": "· E0 · · · E1 · · · E2 · · · E3 · · · E4 · · · ·"
+    },
+    "config": {
+        "hscale": 1
+    }
+}

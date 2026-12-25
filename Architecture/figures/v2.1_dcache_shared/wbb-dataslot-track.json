@@ -1,0 +1,18 @@
+{
+  "signal": [
+    {"name": "clk", "wave": "01.0.1.0.1.0.1.0.1.0.1.0"},
+    {"name": "reserve_en (A then B)", "wave": "1...0...0...1...0...0..."},
+    {"name": "reserve_slot (DataSlot)", "wave": "=...x...x...=...x...x...", "data": ["0", "0"]},
+    {"name": "push_en", "wave": "0...1...0...0...1...0..."},
+    {"name": "send_valid", "wave": "0...0...1...0...0...1..."},
+    {"name": "send_id / addr", "wave": "x...x...=...x...x...=...", "data": ["Track0 / A", "Track1 / B"]},
+    {"name": "DataSlot0 state", "wave": "=...=...=...=...=...=...", "data": ["FREE", "RESERVED", "LOADED", "FREE", "RESERVED", "LOADED"]},
+    {"name": "Track0 state", "wave": "=...=...=...=...=...=...", "data": ["IDLE", "RESERVED", "LOADED", "ISSUED", "ISSUED", "ISSUED"]},
+    {"name": "Track1 state", "wave": "=...=...=...=...=...=...", "data": ["IDLE", "IDLE", "IDLE", "RESERVED", "LOADED", "ISSUED"]}
+  ],
+  "head": {
+    "text": "v2.1 WBB: DataSlot released on send, Track tracks address/status until memWriteResp",
+    "tick": "· E0 · · · E1 · · · E2 · · · E3 · · · E4 · · · E5 · ·"
+  },
+  "config": {"hscale": 1}
+}

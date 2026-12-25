@@ -1,0 +1,72 @@
+{
+    "signal": [
+        {
+            "name": "clk",
+            "wave": "01.0.1.0.1.0.1.0"
+        },
+        {
+            "name": "memReadResp_valid",
+            "wave": "1...........0..."
+        },
+        {
+            "name": "memReadResp ID / line",
+            "wave": "=...........x...",
+            "data": [
+                "ID 13 / held line"
+            ]
+        },
+        {
+            "name": "memReadResp_ready",
+            "wave": "0.......1...0..."
+        },
+        {
+            "name": "read response fire",
+            "wave": "0.......1...0..."
+        },
+        {
+            "name": "Entry 3 tail replay",
+            "wave": "1.......0......."
+        },
+        {
+            "name": "Entry 3 append read",
+            "wave": "1...0..........."
+        },
+        {
+            "name": "release Entry 3",
+            "wave": "0...1...0......."
+        },
+        {
+            "name": "slot 2 owner",
+            "wave": "=.......=...=...",
+            "data": [
+                "Entry 3",
+                "free",
+                "Entry 13"
+            ]
+        },
+        {
+            "name": "FillData used",
+            "wave": "=.......=...=...",
+            "data": [
+                "4",
+                "3",
+                "4"
+            ]
+        },
+        {
+            "name": "Entry 13 state",
+            "wave": "=...........=...",
+            "data": [
+                "MISS_WAIT",
+                "FILL"
+            ]
+        }
+    ],
+    "head": {
+        "text": "DCache v2.1   FillData backpressure (state before each edge)",
+        "tick": "· E0 · · · E1 · · · E2 · · · E3 · · · ·"
+    },
+    "config": {
+        "hscale": 1
+    }
+}

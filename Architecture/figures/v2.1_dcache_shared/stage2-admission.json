@@ -1,0 +1,67 @@
+{
+    "signal": [
+        {
+            "name": "clk",
+            "wave": "01.0.1.0.1.0.1.0.1.0"
+        },
+        {
+            "name": "cpu.valid",
+            "wave": "1..................."
+        },
+        {
+            "name": "cpu.request",
+            "wave": "=...=...=...........",
+            "data": [
+                "A (hit)",
+                "B (miss)",
+                "C held until E4"
+            ]
+        },
+        {
+            "name": "cpuReady / accept",
+            "wave": "1.......0.......1..."
+        },
+        {
+            "name": "Stage2 before edge",
+            "wave": "=...=...=...........",
+            "data": [
+                "empty",
+                "A",
+                "B"
+            ]
+        },
+        {
+            "name": "MSHR full",
+            "wave": "1...............0..."
+        },
+        {
+            "name": "release Entry",
+            "wave": "0...........1...0..."
+        },
+        {
+            "name": "s2Stuck",
+            "wave": "0.......1.......0..."
+        },
+        {
+            "name": "commit",
+            "wave": "0...1...0.......1..."
+        },
+        {
+            "name": "R1 address",
+            "wave": "=...=...=.......=...",
+            "data": [
+                "A",
+                "B",
+                "B (refresh)",
+                "C"
+            ]
+        }
+    ],
+    "head": {
+        "text": "DCache v2.1   Stage2 admission and stall recovery",
+        "tick": "· E0 · · · E1 · · · E2 · · · E3 · · · E4 · · · ·"
+    },
+    "config": {
+        "hscale": 1
+    }
+}

@@ -1,0 +1,75 @@
+{
+    "signal": [
+        {
+            "name": "clk",
+            "wave": "01.0.1.0.1.0.1.0"
+        },
+        {
+            "name": "cpu.valid",
+            "wave": "1..............."
+        },
+        {
+            "name": "cpu.request",
+            "wave": "=...=...=.......",
+            "data": [
+                "hot",
+                "miss",
+                "next (held)"
+            ]
+        },
+        {
+            "name": "cpuReady / accept",
+            "wave": "1.......0...1..."
+        },
+        {
+            "name": "Stage2 before edge",
+            "wave": "=...=...=.......",
+            "data": [
+                "prev hit",
+                "hot",
+                "miss"
+            ]
+        },
+        {
+            "name": "R1 address",
+            "wave": "=...=...=...=...",
+            "data": [
+                "hot",
+                "miss",
+                "refresh",
+                "next"
+            ]
+        },
+        {
+            "name": "MSHR full",
+            "wave": "1...........0..."
+        },
+        {
+            "name": "s2Stuck",
+            "wave": "0.......1...0..."
+        },
+        {
+            "name": "Stage2 commit",
+            "wave": "1.......0...1..."
+        },
+        {
+            "name": "oldest replay fires",
+            "wave": "0.......1...0..."
+        },
+        {
+            "name": "memReadResp_valid",
+            "wave": "1..............."
+        },
+        {
+            "name": "memReadResp_ready",
+            "wave": "0...........1..."
+        }
+    ],
+    "head": {
+        "text": "ICache v2.1   Fetch admission and FillData backpressure",
+        "tick": "· E0 · · · E1 · · · E2 · · · E3 · · · ·"
+    },
+    "config": {
+        "hscale": 1
+    }
+}
