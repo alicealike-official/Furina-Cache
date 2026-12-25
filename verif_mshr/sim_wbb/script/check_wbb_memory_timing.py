@@ -32,7 +32,7 @@ def compile_harness():
     #     f"+incdir+{uvm}", "+incdir+../src/common/pkg",
     #     "+incdir+../src/common/config", "+incdir+../src/common/component",
     #     "+incdir+../src/wbb", str(uvm / "uvm.sv"), str(uvm / "dpi/uvm_dpi.cc"),
-     command = [
+    command = [
         "vcs", "-full64", "-sverilog", "-timescale=1ns/1ps",
         "-ntb_opts", "uvm-1.2",
         "+incdir+../src/common/pkg",
