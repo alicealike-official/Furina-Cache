@@ -7,3 +7,4 @@ ucli.key
 inter.*
 tr_db.log
 .__solver_cache__/
+script/__pycache__/
