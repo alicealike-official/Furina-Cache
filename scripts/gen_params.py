@@ -15,8 +15,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CFG = ROOT / "Config" / "param.cfg"
-DEFAULT_CPP = ROOT / "RefModel" / "v2.1" / "Common" / "GeneratedParams.hpp"
-DEFAULT_SCALA = ROOT / "Design" / "Cache" / "src" / "main" / "scala" / "furina" / "dcache" / "GeneratedParamConfig.scala"
+DEFAULT_CPP = ROOT / "RefModel"  / "Common" / "GeneratedParams.hpp"
+DEFAULT_SCALA = ROOT / "Design" / "Cache_v2.0" / "src" / "main" / "scala" / "furina" / "dcache" / "GeneratedParamConfig.scala"
 
 SECTIONS = {"common", "dcache", "icache"}
 POLICIES = {"fifo": "FifoPolicy", "lru": "LruPolicy", "plru": "PlruPolicy"}
