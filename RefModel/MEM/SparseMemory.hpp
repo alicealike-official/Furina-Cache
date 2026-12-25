@@ -1,6 +1,6 @@
 // SparseMemory.hpp -- byte-addressed sparse backing storage, no simulation kernel.
 #pragma once
-#include "../Cache/params.hpp"
+#include "../Common/CacheTypes.hpp"
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -9,7 +9,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace dcache {
+namespace cache {
 
 class SparseMemory {
 public:
@@ -96,4 +96,4 @@ private:
     }
 };
 
-} // namespace dcache
+} // namespace cache
