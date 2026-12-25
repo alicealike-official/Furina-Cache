@@ -1,12 +1,12 @@
-// test_cachemem.cpp
-#include "CacheMem.hpp"
+// test_dcache_mem.cpp
+#include "DCacheMem.hpp"
 #include <cassert>
 #include <iostream>
 
 using namespace dcache;
 
 int main() {
-    CacheMem mem;
+    DCacheMem mem;
 
     const int SET = 5, WAY = 2;
     const Tag TAG = 0x12345;
@@ -20,7 +20,7 @@ int main() {
     for (int i = 0; i < WORDS_PER_BLOCK; ++i)
         mem.w2_req.line[i] = 0xAA000000u | static_cast<unsigned>(i);
     mem.tick();
-    mem.w2_req = CacheMem::W2Req{};
+    mem.w2_req = DCacheMem::W2Req{};
     assert(mem.getValid(SET, WAY) == true);
     assert(mem.getDirty(SET, WAY) == false);
     assert(mem.getTag  (SET, WAY) == TAG);
@@ -30,7 +30,7 @@ int main() {
     mem.r1_req.index   = SET;
     mem.r1_req.wordOff = 3;
     mem.tick();
-    mem.r1_req = CacheMem::R1Req{};
+    mem.r1_req = DCacheMem::R1Req{};
     assert(mem.r1_resp.valid[WAY] == true);
     assert(mem.r1_resp.dirty[WAY] == false);
     assert(mem.r1_resp.tag  [WAY] == TAG);
@@ -43,7 +43,7 @@ int main() {
     mem.w1_req.wordOff = 3;
     mem.w1_req.data    = 0xDEADBEEFu;
     mem.tick();
-    mem.w1_req = CacheMem::W1Req{};
+    mem.w1_req = DCacheMem::W1Req{};
     assert(mem.getDirty(SET, WAY) == true);
     assert(mem.getWord (SET, WAY, 3) == 0xDEADBEEFu);
     // 同行其余字不变
@@ -54,7 +54,7 @@ int main() {
     mem.r1_req.index   = SET;
     mem.r1_req.wordOff = 3;
     mem.tick();
-    mem.r1_req = CacheMem::R1Req{};
+    mem.r1_req = DCacheMem::R1Req{};
     assert(mem.r1_resp.data[WAY] == 0xDEADBEEFu);
     assert(mem.r1_resp.dirty[WAY] == true);
 
@@ -63,7 +63,7 @@ int main() {
     mem.r2_req.index = SET;
     mem.r2_req.way   = WAY;
     mem.tick();
-    mem.r2_req = CacheMem::R2Req{};
+    mem.r2_req = DCacheMem::R2Req{};
     assert(mem.r2_resp.line[3] == 0xDEADBEEFu);
     assert(mem.r2_resp.line[2] == 0xAA000002u);
 
@@ -72,7 +72,7 @@ int main() {
     mem.clr_req.index = SET;
     mem.clr_req.way   = WAY;
     mem.tick();
-    mem.clr_req = CacheMem::ClearReq{};
+    mem.clr_req = DCacheMem::ClearReq{};
     assert(mem.getValid(SET, WAY) == false);
     assert(mem.getDirty(SET, WAY) == true);          // dirty 保留
     assert(mem.getWord (SET, WAY, 3) == 0xDEADBEEFu); // data 保留
@@ -82,7 +82,7 @@ int main() {
     mem.r1_req.index   = SET;
     mem.r1_req.wordOff = 3;
     mem.tick();
-    mem.r1_req = CacheMem::R1Req{};
+    mem.r1_req = DCacheMem::R1Req{};
     assert(mem.r1_resp.valid[WAY] == false);
     assert(mem.r1_resp.dirty[WAY] == true);
 
@@ -95,11 +95,11 @@ int main() {
     for (int i = 0; i < WORDS_PER_BLOCK; ++i)
         mem.w2_req.line[i] = 0xBB000000u | static_cast<unsigned>(i);
     mem.tick();
-    mem.w2_req = CacheMem::W2Req{};
+    mem.w2_req = DCacheMem::W2Req{};
 
-    std::cout << "\n=== final CacheMem dump ===\n";
+    std::cout << "\n=== final DCacheMem dump ===\n";
     mem.dump();
 
-    std::cout << "[test_cachemem] all assertions passed\n";
+    std::cout << "[test_dcache_mem] all assertions passed\n";
     return 0;
 }

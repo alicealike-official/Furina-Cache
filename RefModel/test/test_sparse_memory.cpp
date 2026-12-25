@@ -3,7 +3,7 @@
 #include <iostream>
 #include <limits>
 
-using namespace dcache;
+using namespace cache;
 
 template<class F> static void mustThrow(F action) {
     bool threw = false;

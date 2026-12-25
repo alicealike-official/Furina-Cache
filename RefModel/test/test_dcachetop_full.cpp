@@ -1,25 +1,25 @@
-// test_cachetop_full.cpp
+// test_dcachetop_full.cpp
 // =============================================================
-// CacheTop 完整测试（内部数据 + 控制状态 + 精确一次响应）
+// DCacheTop 完整测试（内部数据 + 控制状态 + 精确一次响应）
 //
 // 覆盖：
-//   T1  读未命中：整行 16 字、tag/valid/dirty、MSHR 释放、WayLock、精确一次
+//   T1  读未命中：整行 16 字、tag/valid/dirty、DCacheMSHR 释放、WayLock、精确一次
 //   T2  写命中：W1 数据、dirty、其余字不变、写命中不读内存
 //   T3  同地址合并：只读一次内存、单条目 validCnt==2、两响应按序
 //   T4  写分配合并：mergedData、dirty、重放读旁路、只读一次内存
 //   T5  脏行淘汰：WBB 写回整行数据、victim 路复用、旧行失效
 //   T6  干净行淘汰：不产生 WBB 写回
 //   T7  hit-under-miss：miss 未完成时另一条命中可先返回
-//   T8  MSHR 满：最多 4 条、第 5 条等待、最终全部完成、读次数精确
+//   T8  DCacheMSHR 满：最多 4 条、第 5 条等待、最终全部完成、读次数精确
 //   T9  WBB 同地址冲突：写回未完成时同线读被挡住，完成后读到新值
-//   T10 FIFO 顺序：前 4 条按路 0..3 填充，之后按 FIFO 淘汰
+//   T10 顺序填充后，分别检查默认 Tree-PLRU 和显式 FIFO 的两次淘汰
 //   T11 随机影子模型：每次操作后检查所有驻留行的 16 字数据
 //
 // 编译：
-//   make run-cachetop-full
+//   make run-dcache-top-full
 // =============================================================
 
-#include "CacheTop.hpp"
+#include "DCacheTop.hpp"
 
 #include <algorithm>
 #include <cassert>
@@ -136,16 +136,17 @@ struct SimpleMem {
 // -------------------------------------------------------------
 struct CpuReq { Addr addr; bool wr; Word wData; CpuId id; };
 
-struct Harness {
-    CacheTop top;
+template <typename Top>
+struct TopHarness {
+    Top top;
     SimpleMem mem;
 
     std::deque<CpuReq> reqs;
-    std::vector<CacheTop::ReadResp>  rdResps;
-    std::vector<CacheTop::WriteResp> wrResps;
+    std::vector<typename Top::ReadResp>  rdResps;
+    std::vector<typename Top::WriteResp> wrResps;
     int cycles = 0;
 
-    Harness() {
+    TopHarness() {
         top.memReadReq_ready   = true;
         top.memWriteReq_ready  = true;
         top.cpuReadResp_ready  = true;
@@ -188,10 +189,9 @@ struct Harness {
         top.tick();
 
         if (top.cpuReadResp_valid && top.cpuReadResp_ready)
-            rdResps.push_back(CacheTop::ReadResp{ top.cpuReadResp_rData,
-                                                  top.cpuReadResp_id });
+            rdResps.push_back({top.cpuReadResp_rData, top.cpuReadResp_id});
         if (top.cpuWriteResp_valid && top.cpuWriteResp_ready)
-            wrResps.push_back(CacheTop::WriteResp{ top.cpuWriteResp_id });
+            wrResps.push_back({top.cpuWriteResp_id});
 
         if (accepted) reqs.pop_front();
         ++cycles;
@@ -251,6 +251,8 @@ struct Harness {
 };
 
 // -------------------------------------------------------------
+using Harness = TopHarness<DCacheTop>;
+
 static Addr lineAddr(int tag, int set) {
     return (static_cast<Addr>(tag) << (INDEX_WIDTH + OFFSET_WIDTH)) |
            (static_cast<Addr>(set) << OFFSET_WIDTH);
@@ -427,16 +429,18 @@ static void test_dirty_evict_full() {
     const int set = 0;
     const Addr A[5] = { 0x1000, 0x2000, 0x3000, 0x4000, 0x5000 };
 
-    for (int i = 0; i < 4; ++i) {
+    // 先读入 way0 并写命中，再填其余三路，使 PLRU 在下一次缺失时选中脏行。
+    h.submit(A[0], false, 0, 10);
+    assert(h.run_until([&] { return h.rdResps.size() == 1; }));
+    const Word W = 0xCAFEBABE;
+    h.submit(A[0] + 4, true, W, 20);
+    assert(h.run_until([&] { return h.wrResps.size() == 1; }));
+
+    for (int i = 1; i < 4; ++i) {
         const size_t before = h.rdResps.size();
         h.submit(A[i], false, 0, static_cast<CpuId>(10 + i));
         assert(h.run_until([&] { return h.rdResps.size() > before; }));
     }
-
-    // 写脏 A0
-    const Word W = 0xCAFEBABE;
-    h.submit(A[0] + 4, true, W, 20);
-    assert(h.run_until([&] { return h.wrResps.size() == 1; }));
 
     Line expA0 = h.mem.readLine(A[0]);
     expA0[1] = W;
@@ -541,10 +545,10 @@ static void test_hit_under_miss() {
 }
 
 // -------------------------------------------------------------
-// T8：MSHR 满，第 5 条等待
+// T8：DCacheMSHR 满，第 5 条等待
 // -------------------------------------------------------------
 static void test_mshr_full() {
-    std::cout << "[T8] MSHR 满 / 第 5 条等待 ... ";
+    std::cout << "[T8] DCacheMSHR 满 / 第 5 条等待 ... ";
 
     Harness h;
     h.mem.rdLatency = 20;
@@ -581,15 +585,18 @@ static void test_wbb_same_addr() {
     h.mem.wrLatency = 20;
 
     const Addr A[5] = { 0x1000, 0x2000, 0x3000, 0x4000, 0x5000 };
-    for (int i = 0; i < 4; ++i) {
+    // 先读入 way0 并写命中，再填其余三路，使 PLRU 在下一次缺失时选中脏行。
+    h.submit(A[0], false, 0, 10);
+    assert(h.run_until([&] { return h.rdResps.size() == 1; }));
+    const Word W = 0x12345678;
+    h.submit(A[0] + 4, true, W, 20);
+    assert(h.run_until([&] { return h.wrResps.size() == 1; }));
+
+    for (int i = 1; i < 4; ++i) {
         const size_t before = h.rdResps.size();
         h.submit(A[i], false, 0, static_cast<CpuId>(10 + i));
         assert(h.run_until([&] { return h.rdResps.size() > before; }));
     }
-
-    const Word W = 0x12345678;
-    h.submit(A[0] + 4, true, W, 20);
-    assert(h.run_until([&] { return h.wrResps.size() == 1; }));
 
     // 淘汰 A0
     const size_t rb = h.rdResps.size();
@@ -615,12 +622,13 @@ static void test_wbb_same_addr() {
 }
 
 // -------------------------------------------------------------
-// T10：FIFO 顺序
+// T10：前四次填充和第一次淘汰相同，第二次淘汰能区分 PLRU 与 FIFO。
 // -------------------------------------------------------------
-static void test_fifo_order() {
-    std::cout << "[T10] FIFO 顺序 ... ";
+template <typename Top>
+static void test_replacement_order(const char* policy, int secondVictim) {
+    std::cout << "[T10] " << policy << " 顺序 ... ";
 
-    Harness h;
+    TopHarness<Top> h;
     const int set = 0;
     const Addr A[6] = { 0x1000, 0x2000, 0x3000, 0x4000, 0x5000, 0x6000 };
 
@@ -643,13 +651,13 @@ static void test_fifo_order() {
         assert(h.findWay(set, decodeTag(A[0])) == -1);
     }
 
-    // 第 6 条淘汰 way1
+    // 填充 way0 后，PLRU 优先另一半的 way2，FIFO 仍选 way1。
     {
         const size_t before = h.rdResps.size();
         h.submit(A[5], false, 0, 21);
         assert(h.run_until([&] { return h.rdResps.size() > before; }));
-        assert(h.findWay(set, decodeTag(A[5])) == 1);
-        assert(h.findWay(set, decodeTag(A[1])) == -1);
+        assert(h.findWay(set, decodeTag(A[5])) == secondVictim);
+        assert(h.findWay(set, decodeTag(A[secondVictim])) == -1);
     }
 
     std::cout << "ok\n";
@@ -773,7 +781,7 @@ static void test_random_shadow() {
             checkResidentLines(h, shadow);
         }
 
-        // 排空 WBB / MSHR，并检查 WayLock 与响应精确一次
+        // 排空 WBB / DCacheMSHR，并检查 WayLock 与响应精确一次
         assert(h.run_until([&] { return h.wbbEmpty() && h.mshrEmpty(); }, 2000));
         assert(h.allLocksFree());
         assert(static_cast<int>(h.rdResps.size()) == nReads);
@@ -832,7 +840,7 @@ static void test_ooo_read_responses() {
 // -------------------------------------------------------------
 // T13：WBB 满 -> Stage2 冻结
 //   关键时序：让 C 的 Stage1 与 B3 的 Stage2 同拍，
-//   Stage1 看到 WBB 还有 3 个占用（接受），Stage2 看到 4 个（reserve 失败 -> 冻结）。
+//   Stage1 接收 C，下一拍 Stage2 发现 WBB 已满，脏行预留失败，保持 C。
 // -------------------------------------------------------------
 static void test_wbb_full_stage2_freeze() {
     std::cout << "[T13] WBB 满 -> Stage2 冻结 ... ";
@@ -858,7 +866,7 @@ static void test_wbb_full_stage2_freeze() {
         assert(h.run_until([&] { return h.wrResps.size() > b; }));
     }
     Line expD0 = h.mem.readLine(D[0]);
-    expD0[1] = 0xD000;          // FIFO 会先淘汰 way0 = D0
+    expD0[1] = 0xD000;          // 按 way0 到 way3 顺序写命中后，PLRU 先选 way0
 
     // set1：填满 4 路并全部写脏
     const Addr A[4] = {
@@ -1035,7 +1043,7 @@ static void test_writeq_full_stage2_freeze() {
 // -------------------------------------------------------------
 // T16：RAW 旁路（读优先模式）
 //   写 W 在 Stage2、读 R 在 Stage1 同沿同字；读优先下 R1 采到旧值，
-//   必须靠 CacheTop 的 prevW1 旁路返回新值。
+//   必须靠 DCacheTop 的 prevW1 旁路返回新值。
 // -------------------------------------------------------------
 static void test_raw_bypass() {
     std::cout << "[T16] RAW 旁路 / 读优先 ... ";
@@ -1093,7 +1101,7 @@ static void test_victim_false_hit() {
         h.submit(L[i], false, 0, static_cast<CpuId>(10 + i));
         assert(h.run_until([&] { return h.rdResps.size() > b; }));
     }
-    assert(h.findWay(set, decodeTag(L[0])) == 0);   // L[0] 是 FIFO 最老
+    assert(h.findWay(set, decodeTag(L[0])) == 0);   // 顺序填充后，PLRU 首选 way0
 
     const int readsBefore = h.mem.readCount(L[0]);
 
@@ -1121,46 +1129,49 @@ static void test_victim_false_hit() {
 }
 
 // -------------------------------------------------------------
-// T18：MSHR 满时，"本会命中"的请求也被保守反压（§2.5 其三 / §7.14）
-// -------------------------------------------------------------
-static void test_mshr_full_would_hit_backpressure() {
-    std::cout << "[T18] MSHR 满 / 命中请求被保守反压 ... ";
-
+// T18：预热地址命中时，4 个未完成的 Miss 不再阻止读请求握手和返回。
+static void test_hit_while_mshr_full() {
     Harness h;
     h.mem.rdLatency = 30;
-
-    const Addr A = 0x1000;
-    h.submit(A, false, 0, 1);
+    const Addr hot = 0x1000;
+    h.submit(hot, false, 0, 1);
     assert(h.run_until([&] { return h.rdResps.size() == 1; }));
     h.run_cycles(2);
 
-    // 4 条不同 set 的 miss 占满 MSHR
-    const Addr M[4] = { 0x1040, 0x1080, 0x10C0, 0x1100 };
-    for (int i = 0; i < 4; ++i)
-        h.submit(M[i], false, 0, static_cast<CpuId>(10 + i));
-    assert(h.run_until([&] { return h.top.mshr().validEntries() == 4; }, 200));
-
-    // 发一条本会命中 A 的读
-    h.submit(A, false, 0, 20);
-
-    bool sawBlocked = false;
-    for (int i = 0; i < 10; ++i) {
-        h.step();
-        if (!h.top.cpu_ready) sawBlocked = true;
+    for (int miss = 0; miss < MSHR_ENTRIES; ++miss) {
+        h.submit(hot + (miss + 1) * BLOCK_SIZE, false, 0, 10 + miss);
     }
-    assert(sawBlocked);
-    for (const auto& r : h.rdResps) assert(r.id != 20);   // 被挡住
+    assert(h.run_until([&] { return h.top.mshr().full(); }));
+    assert(!h.top.s2Valid());
+    const auto before = h.top.perf();
 
-    // MSHR 释放后该命中完成
-    assert(h.run_until([&] {
-        for (const auto& r : h.rdResps) if (r.id == 20) return true;
-        return false;
-    }, 400));
+    // 必须在所有 Entry 仍然占用时收到正确数据，禁止额外分配或重复返回。
+    h.submit(hot, false, 0, 20);
+    h.step();
+    assert(h.reqs.empty() && h.top.perf().s1Accepted == before.s1Accepted + 1);
+    assert(h.run_until([&] { return h.rdResps.size() == 2; }, 10));
+    assert(h.top.mshr().full() && h.rdResps.back().id == 20);
+    assert(h.rdResps.back().rData == initialWord(hot));
+    assert(h.top.perf().readHits == before.readHits + 1);
+    assert(h.top.perf().mshrAllocs == before.mshrAllocs);
+    assert(h.mem.readCount(hot) == 1);
 
-    // A 命中不额外读内存
-    assert(h.mem.readCount(A) == 1);
-
-    std::cout << "ok\n";
+    assert(h.run_until([&] { return h.rdResps.size() == 2 + MSHR_ENTRIES; }));
+    h.run_cycles(8);
+    assert(h.rdResps.size() == 2 + MSHR_ENTRIES);
+    assert(h.mshrEmpty() && h.allLocksFree());
+    for (int miss = 0; miss < MSHR_ENTRIES; ++miss) {
+        const auto id = static_cast<CpuId>(10 + miss);
+        int count = 0;
+        for (const auto& response : h.rdResps) {
+            if (response.id == id) {
+                ++count;
+                assert(response.rData == initialWord(hot + (miss + 1) * BLOCK_SIZE));
+            }
+        }
+        assert(count == 1);
+    }
+    std::cout << "[T18] MSHR 满，已缓存地址仍能握手并命中 ... ok\n";
 }
 
 // -------------------------------------------------------------
@@ -1211,7 +1222,7 @@ static void test_slot_full_merge_freeze(Harness& h) {
 
 // -------------------------------------------------------------
 int main() {
-    std::cout << "=== CacheTop full test ===\n";
+    std::cout << "=== DCacheTop full test ===\n";
 
     test_read_miss_full();
     test_write_hit_full();
@@ -1222,7 +1233,8 @@ int main() {
     test_hit_under_miss();
     test_mshr_full();
     test_wbb_same_addr();
-    test_fifo_order();
+    test_replacement_order<DCacheTop>("Tree-PLRU", 2);
+    test_replacement_order<DCacheTopFifo>("FIFO", 1);
     test_random_shadow();
     test_ooo_read_responses();
     test_wbb_full_stage2_freeze();
@@ -1230,15 +1242,15 @@ int main() {
     test_writeq_full_stage2_freeze();
     test_raw_bypass();
     test_victim_false_hit();
-    test_mshr_full_would_hit_backpressure();
+    test_hit_while_mshr_full();
 
     // 最后一个用例保留 Harness，测试结束后打印最终 Cache 内容
     Harness finalH;
     test_slot_full_merge_freeze(finalH);
 
-    std::cout << "\n=== final CacheMem dump (after all tests) ===\n";
+    std::cout << "\n=== final DCacheMem dump (after all tests) ===\n";
     finalH.top.cache().dump(std::cout);
 
-    std::cout << "=== all CacheTop full tests passed ===\n";
+    std::cout << "=== all DCacheTop full tests passed ===\n";
     return 0;
 }

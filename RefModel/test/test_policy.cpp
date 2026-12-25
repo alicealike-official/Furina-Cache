@@ -1,6 +1,6 @@
 // test_policy.cpp
 // =============================================================
-// 替换策略单元测试 + CacheTop 模板注入的编译/实例化检查
+// 替换策略单元测试 + DCacheTop 模板注入的编译/实例化检查
 //
 // 对应文档：§10.1（可插拔）、§10.3（onHit/onFill 契约）、
 //           §10.4（victim 选择：优先空且未锁 / 跳过锁定路 / 全锁不可用）
@@ -9,7 +9,7 @@
 //   make run-policy
 // =============================================================
 
-#include "CacheTop.hpp"
+#include "DCacheTop.hpp"
 #include "ReplacePolicy.hpp"
 
 #include <array>
@@ -173,15 +173,21 @@ static void checkLockedHeadSkipsWithinOrder(const char* name) {
 }
 
 // -------------------------------------------------------------
-// CacheTop 模板注入：三种策略的实例化与一拍运行
+// DCacheTop 模板注入：三种策略的实例化与一拍运行
 // -------------------------------------------------------------
 static void checkCacheTopTemplates() {
-    static_assert(!std::is_same<CacheTop, CacheTopLru>::value, "alias 不应等价");
-    static_assert(!std::is_same<CacheTopLru, CacheTopPlru>::value, "alias 不应等价");
+    static_assert(std::is_same_v<DCacheTop, DCacheTopPlru>);
+    static_assert(std::is_same_v<DCacheTopShared, DCacheTopSharedPlru>);
+    static_assert(std::is_same_v<DCacheTopWbbShared,
+                  DCacheTopT<PlruPolicy, DCacheMSHR, WriteBackBufferShared>>);
+    static_assert(std::is_same_v<DCacheTopAllShared,
+                  DCacheTopT<PlruPolicy, DCacheMSHRShared, WriteBackBufferShared>>);
+    static_assert(!std::is_same_v<DCacheTopFifo, DCacheTopLru>);
+    static_assert(!std::is_same<DCacheTopLru, DCacheTopPlru>::value, "alias 不应等价");
 
-    CacheTop     fifoTop;   // = CacheTopT<FifoPolicy>，默认
-    CacheTopLru  lruTop;
-    CacheTopPlru plruTop;
+    DCacheTopFifo fifoTop;
+    DCacheTopLru  lruTop;
+    DCacheTopPlru plruTop;
 
     // 空输入跑两拍：只走组合求值 + 时钟沿，不产生任何响应
     for (int i = 0; i < 2; ++i) {
@@ -193,7 +199,7 @@ static void checkCacheTopTemplates() {
     assert(!lruTop.memReadReq_valid && !lruTop.memWriteReq_valid);
     assert(!plruTop.memReadReq_valid && !plruTop.memWriteReq_valid);
 
-    std::cout << "  [CacheTopT] 3 policy instantiations ok\n";
+    std::cout << "  [DCacheTopT] 3 policy instantiations ok\n";
 }
 
 // -------------------------------------------------------------
@@ -271,7 +277,7 @@ struct MiniHarness {
         if (top.cpuReadResp_valid && top.cpuReadResp_ready)
             got.push_back(top.cpuReadResp_id);
 
-        // 读响应延迟一拍（MSHR 要求响应不早于 SEND->MISS_WAIT 的下一拍）
+        // 读响应延迟一拍（DCacheMSHR 要求响应不早于 SEND->MISS_WAIT 的下一拍）
         if (rdFire) { rdPend = true; rdId = rdFireId; rdLine = lineFor(rdFireAddr); }
         if (wrFire) { wrPend = true; wrId = wrFireId; }
     }
@@ -332,9 +338,9 @@ int main() {
     checkLockedHeadSkipsWithinOrder<LruPolicy>("LRU");
 
     // FIFO 淘汰 way0（tag0）；LRU 淘汰 way1（tag1）；PLRU 淘汰 way2（tag2）
-    testVictimChoiceE2E<CacheTop>("FIFO", 0);
-    testVictimChoiceE2E<CacheTopLru>("LRU", 1);
-    testVictimChoiceE2E<CacheTopPlru>("PLRU", 2);
+    testVictimChoiceE2E<DCacheTopFifo>("FIFO", 0);
+    testVictimChoiceE2E<DCacheTopLru>("LRU", 1);
+    testVictimChoiceE2E<DCacheTop>("PLRU", 2);
 
     checkCacheTopTemplates();
 

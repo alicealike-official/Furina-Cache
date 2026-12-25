@@ -1,18 +1,18 @@
-// test_cachetop.cpp
+// test_dcachetop.cpp
 // =============================================================
-// CacheTop 集成测试
+// DCacheTop 集成测试
 //
-// 用一个简单的行为级内存模型驱动 CacheTop，覆盖：
-//   T1 读未命中：Stage1/Stage2 -> MSHR -> 填充 -> 重放 -> 读响应
+// 用一个简单的行为级内存模型驱动 DCacheTop，覆盖：
+//   T1 读未命中：Stage1/Stage2 -> DCacheMSHR -> 填充 -> 重放 -> 读响应
 //   T2 写命中 + 读回：W1 写入、写响应、后续读命中
-//   T3 同地址合并：两条同线请求合并进一个 MSHR 条目，按序返回
+//   T3 同地址合并：两条同线请求合并进一个 DCacheMSHR 条目，按序返回
 //   T4 脏行淘汰：替换脏行 -> WBB 预留 -> push -> 内存写回
 //
-// 编译（在 RefModel 目录下）：
-//   make run-cachetop
+// 编译（在 RefModel/v2.1 目录下）：
+//   make run-dcache-top
 // =============================================================
 
-#include "CacheTop.hpp"
+#include "DCacheTop.hpp"
 
 #include <cassert>
 #include <cstdint>
@@ -93,15 +93,15 @@ struct SimpleMem {
 struct CpuReq { Addr addr; bool wr; Word wData; CpuId id; };
 
 struct Harness {
-    CacheTop top;
+    DCacheTop top;
     SimpleMem mem;
 
     std::deque<CpuReq> reqs;
-    std::vector<CacheTop::ReadResp>  rdResps;
-    std::vector<CacheTop::WriteResp> wrResps;
+    std::vector<DCacheTop::ReadResp>  rdResps;
+    std::vector<DCacheTop::WriteResp> wrResps;
     int cycles = 0;
 
-    Harness() {
+    explicit Harness(cache::Geometry geometry = DEFAULT_GEOMETRY) : top(geometry) {
         top.memReadReq_ready   = true;
         top.memWriteReq_ready  = true;
         top.cpuReadResp_ready  = true;
@@ -136,7 +136,7 @@ struct Harness {
                  top.memWriteReq_line, top.memWriteReq_id,
                  top.memWriteReq_ready);
 
-        // 把内存响应接回 CacheTop
+        // 把内存响应接回 DCacheTop
         top.memReadResp_valid = mem.rdRespValid;
         top.memReadResp_line  = mem.rdRespLine;
         top.memReadResp_id    = mem.rdRespId;
@@ -148,10 +148,10 @@ struct Harness {
 
         // 记录本拍被取走的响应（tick 内部的 eval 已算出本拍 valid）
         if (top.cpuReadResp_valid  && top.cpuReadResp_ready)
-            rdResps.push_back(CacheTop::ReadResp{ top.cpuReadResp_rData,
+            rdResps.push_back(DCacheTop::ReadResp{ top.cpuReadResp_rData,
                                                   top.cpuReadResp_id });
         if (top.cpuWriteResp_valid && top.cpuWriteResp_ready)
-            wrResps.push_back(CacheTop::WriteResp{ top.cpuWriteResp_id });
+            wrResps.push_back(DCacheTop::WriteResp{ top.cpuWriteResp_id });
 
         if (accepted) reqs.pop_front();
         ++cycles;
@@ -224,7 +224,7 @@ static void test_merge() {
     const Addr A = 0x2000;
     const Line expect = h.mem.readLine(A);
 
-    // 背靠背两条同线读；第二条应合并进第一条的 MSHR 条目
+    // 背靠背两条同线读；第二条应合并进第一条的 DCacheMSHR 条目
     h.submit(A, false, 0, 1);
     h.submit(A, false, 0, 2);
 
@@ -243,20 +243,21 @@ static void test_merge() {
 static void test_dirty_evict(Harness& h) {
     std::cout << "[T4] 脏行淘汰 / WBB 写回 ... ";
 
-    // 先把 set0 的 4 条路填满
     const Addr addrs[4] = { 0x1000, 0x2000, 0x3000, 0x4000 };
-    for (int i = 0; i < 4; ++i) {
-        const size_t before = h.rdResps.size();
-        h.submit(addrs[i], false, 0, static_cast<CpuId>(10 + i));
-        assert(h.run_until([&] { return h.rdResps.size() > before; }));
-    }
-
-    // 把 0x1000 写脏（FIFO 中它是最老的）
+    // 先读入 way0 并写命中，再填其余三路，使 PLRU 在下一次缺失时选中脏行。
+    h.submit(addrs[0], false, 0, 10);
+    assert(h.run_until([&] { return h.rdResps.size() == 1; }));
     const Word W = 0xCAFEBABE;
     Line expOld = h.mem.readLine(0x1000);
     expOld[1] = W;
     h.submit(0x1000 + 4, true, W, 20);
     assert(h.run_until([&] { return h.wrResps.size() >= 1; }));
+
+    for (int i = 1; i < 4; ++i) {
+        const size_t before = h.rdResps.size();
+        h.submit(addrs[i], false, 0, static_cast<CpuId>(10 + i));
+        assert(h.run_until([&] { return h.rdResps.size() > before; }));
+    }
 
     // 第 5 条 miss -> 淘汰 way0（0x1000，脏）
     const size_t rdBefore = h.rdResps.size();
@@ -290,20 +291,42 @@ static void test_dirty_evict(Harness& h) {
     std::cout << "ok\n";
 }
 
-// -------------------------------------------------------------
+// 8 KiB 两路时每路 4 KiB。填满最后一组后，第三行应把第一行写回原地址。
+static void test_two_way_writeback() {
+    Harness h(cache::Geometry{8192, 2});
+    const Addr dirtyBlock = 0x80000fc0u;
+    const Word data = 0x12345678u;
+    h.submit(dirtyBlock + 60, true, data, 1);
+    assert(h.run_until([&] { return h.wrResps.size() == 1; }));
+
+    // 相差 2 KiB 的行落在另一组，不能占用本组剩余的一路。
+    for (Addr offset : {0x800u, 0x1000u, 0x2000u}) {
+        const Addr block = dirtyBlock + offset;
+        const size_t before = h.rdResps.size();
+        h.submit(block, false, 0, 2);
+        assert(h.run_until([&] { return h.rdResps.size() > before; }));
+        assert(h.rdResps.back().rData == h.mem.readLine(block)[0]);
+        if (offset != 0x2000u) assert(h.mem.writes.empty());
+    }
+    assert(h.mem.writes.size() == 1);
+    assert(h.mem.writes.front().first == dirtyBlock);
+    assert(h.mem.writes.front().second[15] == data);
+}
+
 int main() {
-    std::cout << "=== CacheTop integration test ===\n";
+    std::cout << "=== DCacheTop integration test ===\n";
 
     test_read_miss();
     test_write_hit();
     test_merge();
+    test_two_way_writeback();
 
     Harness finalH;
     test_dirty_evict(finalH);
 
-    std::cout << "\n=== final CacheMem dump (after all tests) ===\n";
+    std::cout << "\n=== final DCacheMem dump (after all tests) ===\n";
     finalH.top.cache().dump(std::cout);
 
-    std::cout << "=== all CacheTop tests passed ===\n";
+    std::cout << "=== all DCacheTop tests passed ===\n";
     return 0;
 }

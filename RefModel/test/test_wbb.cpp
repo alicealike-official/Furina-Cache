@@ -13,8 +13,8 @@
 //   T5 reserve(en) 的语义（en 与"有空槽"分离）
 //   T6 释放与再次预留相差一拍（拍初状态语义）
 //
-// 编译（在 RefModel 目录下）：
-//   make run-wbb
+// 编译（在 RefModel/v2.1 目录下）：
+//   make run-dcache-wbb
 // 或：
 //   g++ -std=c++17 -Wall -Wextra -ICache test/test_wbb.cpp -o build/test_wbb
 // =============================================================

@@ -1,9 +1,9 @@
-// test_mshr.cpp
+// test_dcache_mshr.cpp
 // =============================================================
-// MSHR 黑盒测试
+// DCacheMSHR 黑盒测试
 //
 // 只依据《Cache 架构设计文档 v2》第 7 章（7.1 - 7.14）、12.4、13
-// 以及 MSHR 的公开接口编写。
+// 以及 DCacheMSHR 的公开接口编写。
 //
 // 覆盖点：
 //   T1 生命周期：alloc -> SEND -> MISS_WAIT -> FILL -> fill -> replay -> release
@@ -12,11 +12,11 @@
 //   T4 多条目重放轮询（文档 7.12）
 //   T5 match / hasFree / full，以及 FILL 不可合并（文档 7.4）
 //
-// 编译（在 RefModel 目录下）：
-//   make run-mshr
+// 编译（在 RefModel/v2.1 目录下）：
+//   make run-dcache-mshr
 // =============================================================
 
-#include "MSHR.hpp"
+#include "DCacheMSHR.hpp"
 
 #include <cassert>
 #include <iostream>
@@ -37,7 +37,7 @@ static Addr expectBlockAddr(Tag t, int idx) {
 }
 
 // 走一拍并做不变量自检
-static void tick(MSHR& m) {
+static void tick(DCacheMSHR& m) {
     m.tick();
     assert(m.checkInvariants());
 }
@@ -48,7 +48,7 @@ static void tick(MSHR& m) {
 static void test_lifecycle() {
     std::cout << "[T1] 生命周期 alloc->SEND->MISS_WAIT->FILL->replay->release ... ";
 
-    MSHR m;
+    DCacheMSHR m;
     const Tag   T    = 0x123;
     const int   IDX  = 5;
     const int   WAY  = 2;
@@ -56,12 +56,12 @@ static void test_lifecycle() {
     const CpuId RID  = 7;
 
     // 分配（读）
-    m.alloc_req = MSHR::AllocReq{ true, T, IDX, WAY, false, 0, WOFF, RID, -1 };
+    m.alloc_req = DCacheMSHR::AllocReq{ true, T, IDX, WAY, false, 0, WOFF, RID, -1 };
     tick(m);
-    m.alloc_req = MSHR::AllocReq{};
+    m.alloc_req = DCacheMSHR::AllocReq{};
 
     auto mi = m.match(T, IDX);
-    assert(mi.hit && mi.state == MSHR::State::SEND && mi.mergeable);
+    assert(mi.hit && mi.state == DCacheMSHR::State::SEND && mi.mergeable);
     assert(m.validEntries() == 1);
 
     // 发送
@@ -71,15 +71,15 @@ static void test_lifecycle() {
     m.mem_rd_ready = true;
     tick(m);
     m.mem_rd_ready = false;
-    assert(m.entry(0).state == MSHR::State::MISS_WAIT);
+    assert(m.entry(0).state == DCacheMSHR::State::MISS_WAIT);
     assert(!m.sendReq().en);                  // 已无 SEND 条目
 
     // 内存响应
     const Line L = makeLine(0x1000);
-    m.mem_rd_resp = MSHR::MemRdResp{ true, 0, L };
+    m.mem_rd_resp = DCacheMSHR::MemRdResp{ true, 0, L };
     tick(m);
-    m.mem_rd_resp = MSHR::MemRdResp{};
-    assert(m.entry(0).state == MSHR::State::FILL);
+    m.mem_rd_resp = DCacheMSHR::MemRdResp{};
+    assert(m.entry(0).state == DCacheMSHR::State::FILL);
 
     // 填充（纯读 -> dirty=false）
     auto f = m.fillReq();
@@ -111,21 +111,21 @@ static void test_lifecycle() {
 static void test_merge() {
     std::cout << "[T2] 合并 / Slot 上限 ... ";
 
-    MSHR m;
+    DCacheMSHR m;
     const Tag T = 0x200;
     const int IDX = 1;
 
-    m.alloc_req = MSHR::AllocReq{ true, T, IDX, 0, false, 0, 2, 1, -1 };
+    m.alloc_req = DCacheMSHR::AllocReq{ true, T, IDX, 0, false, 0, 2, 1, -1 };
     tick(m);
-    m.alloc_req = MSHR::AllocReq{};
+    m.alloc_req = DCacheMSHR::AllocReq{};
 
     auto mi = m.match(T, IDX);
     assert(mi.mergeable && mi.slotFree && mi.freeSlot == 1);
 
     // 合并一个写
-    m.merge_req = MSHR::MergeReq{ true, mi.entry, true, 0xDEADBEEF, 2, 2 };
+    m.merge_req = DCacheMSHR::MergeReq{ true, mi.entry, true, 0xDEADBEEF, 2, 2 };
     tick(m);
-    m.merge_req = MSHR::MergeReq{};
+    m.merge_req = DCacheMSHR::MergeReq{};
 
     const auto& e = m.entry(0);
     assert(e.validCnt == 2);
@@ -137,10 +137,10 @@ static void test_merge() {
     for (int k = e.validCnt; k < MSHR_MAX_PENDING; ++k) {
         mi = m.match(T, IDX);
         assert(mi.slotFree && mi.freeSlot == k);
-        m.merge_req = MSHR::MergeReq{
+        m.merge_req = DCacheMSHR::MergeReq{
             true, mi.entry, false, 0, k, static_cast<CpuId>(10 + k) };
         tick(m);
-        m.merge_req = MSHR::MergeReq{};
+        m.merge_req = DCacheMSHR::MergeReq{};
     }
 
     mi = m.match(T, IDX);
@@ -156,27 +156,27 @@ static void test_merge() {
 static void test_replay_data() {
     std::cout << "[T3] 重放读旁路 / dirty ... ";
 
-    MSHR m;
+    DCacheMSHR m;
     const Tag T = 0x300;
     const int IDX = 2;
     const int WOFF = 1;
 
     // slot0: 读
-    m.alloc_req = MSHR::AllocReq{ true, T, IDX, 0, false, 0, WOFF, 0, -1 };
+    m.alloc_req = DCacheMSHR::AllocReq{ true, T, IDX, 0, false, 0, WOFF, 0, -1 };
     tick(m);
-    m.alloc_req = MSHR::AllocReq{};
+    m.alloc_req = DCacheMSHR::AllocReq{};
 
     // slot1: 写（同一字）
     auto mi = m.match(T, IDX);
-    m.merge_req = MSHR::MergeReq{ true, mi.entry, true, 0xAAAA, WOFF, 1 };
+    m.merge_req = DCacheMSHR::MergeReq{ true, mi.entry, true, 0xAAAA, WOFF, 1 };
     tick(m);
-    m.merge_req = MSHR::MergeReq{};
+    m.merge_req = DCacheMSHR::MergeReq{};
 
     // slot2: 读（同一字，位于写之后）
     mi = m.match(T, IDX);
-    m.merge_req = MSHR::MergeReq{ true, mi.entry, false, 0, WOFF, 2 };
+    m.merge_req = DCacheMSHR::MergeReq{ true, mi.entry, false, 0, WOFF, 2 };
     tick(m);
-    m.merge_req = MSHR::MergeReq{};
+    m.merge_req = DCacheMSHR::MergeReq{};
 
     // SEND -> MISS_WAIT -> FILL
     auto s = m.sendReq();
@@ -186,9 +186,9 @@ static void test_replay_data() {
     m.mem_rd_ready = false;
 
     const Line L = makeLine(0x7000);
-    m.mem_rd_resp = MSHR::MemRdResp{ true, 0, L };
+    m.mem_rd_resp = DCacheMSHR::MemRdResp{ true, 0, L };
     tick(m);
-    m.mem_rd_resp = MSHR::MemRdResp{};
+    m.mem_rd_resp = DCacheMSHR::MemRdResp{};
 
     // 填充：dirty=true，mergedData 把写覆盖到对应字
     auto f = m.fillReq();
@@ -229,14 +229,14 @@ static void test_replay_data() {
 static void test_replay_round_robin() {
     std::cout << "[T4] 多条目重放轮询 ... ";
 
-    MSHR m;
+    DCacheMSHR m;
     // 两个条目（不同 tag、同一 index 也是允许的）
     for (int k = 0; k < 2; ++k) {
-        m.alloc_req = MSHR::AllocReq{
+        m.alloc_req = DCacheMSHR::AllocReq{
             true, static_cast<Tag>(0xA + k), 0, 0, false, 0, 0,
             static_cast<CpuId>(k), -1 };
         tick(m);
-        m.alloc_req = MSHR::AllocReq{};
+        m.alloc_req = DCacheMSHR::AllocReq{};
     }
 
     // 依次发送
@@ -250,10 +250,10 @@ static void test_replay_round_robin() {
 
     // 依次返回内存读响应
     for (int k = 0; k < 2; ++k) {
-        m.mem_rd_resp = MSHR::MemRdResp{
+        m.mem_rd_resp = DCacheMSHR::MemRdResp{
             true, static_cast<BusId>(k), makeLine(0x100u * k) };
         tick(m);
-        m.mem_rd_resp = MSHR::MemRdResp{};
+        m.mem_rd_resp = DCacheMSHR::MemRdResp{};
     }
 
     // 依次填充（每拍一个）
@@ -288,16 +288,16 @@ static void test_replay_round_robin() {
 static void test_match_and_full() {
     std::cout << "[T5] match / hasFree / full ... ";
 
-    MSHR m;
+    DCacheMSHR m;
     assert(m.hasFree() && !m.full());
 
     // 占满 4 个条目
     for (int i = 0; i < MSHR_ENTRIES; ++i) {
-        m.alloc_req = MSHR::AllocReq{
+        m.alloc_req = DCacheMSHR::AllocReq{
             true, static_cast<Tag>(0x10 + i), 0, 0, false, 0, 0,
             static_cast<CpuId>(i), -1 };
         tick(m);
-        m.alloc_req = MSHR::AllocReq{};
+        m.alloc_req = DCacheMSHR::AllocReq{};
     }
     assert(m.full() && !m.hasFree());
     assert(m.validEntries() == MSHR_ENTRIES);
@@ -309,13 +309,13 @@ static void test_match_and_full() {
     tick(m);
     m.mem_rd_ready = false;
 
-    m.mem_rd_resp = MSHR::MemRdResp{ true, 0, makeLine(0) };
+    m.mem_rd_resp = DCacheMSHR::MemRdResp{ true, 0, makeLine(0) };
     tick(m);
-    m.mem_rd_resp = MSHR::MemRdResp{};
+    m.mem_rd_resp = DCacheMSHR::MemRdResp{};
 
     // FILL 命中但不可合并
     auto mi = m.match(0x10, 0);
-    assert(mi.hit && mi.state == MSHR::State::FILL && !mi.mergeable);
+    assert(mi.hit && mi.state == DCacheMSHR::State::FILL && !mi.mergeable);
 
     // 其他条目的同 index 不同 tag 仍可合并（SEND）
     auto mi2 = m.match(0x11, 0);
@@ -335,30 +335,30 @@ static void test_match_and_full() {
 static void test_merge_same_cycle_as_resp() {
     std::cout << "[T6] 同拍 merge + mem response ... ";
 
-    MSHR m;
+    DCacheMSHR m;
     const Tag T = 0x500;
     const int IDX = 1, WOFF = 2;
 
-    m.alloc_req = MSHR::AllocReq{ true, T, IDX, 0, false, 0, WOFF, 1, -1 };
+    m.alloc_req = DCacheMSHR::AllocReq{ true, T, IDX, 0, false, 0, WOFF, 1, -1 };
     tick(m);
-    m.alloc_req = MSHR::AllocReq{};
+    m.alloc_req = DCacheMSHR::AllocReq{};
 
     auto s = m.sendReq();
     assert(s.en && s.entry == 0);
     m.mem_rd_ready = true;
     tick(m);
     m.mem_rd_ready = false;
-    assert(m.entry(0).state == MSHR::State::MISS_WAIT);
+    assert(m.entry(0).state == DCacheMSHR::State::MISS_WAIT);
 
     // 关键窗口：同一拍既有内存响应，又有同地址合并
     const Line L = makeLine(0x9000);
-    m.merge_req   = MSHR::MergeReq{ true, 0, true, 0xDEADBEEF, WOFF, 2 };
-    m.mem_rd_resp = MSHR::MemRdResp{ true, 0, L };
+    m.merge_req   = DCacheMSHR::MergeReq{ true, 0, true, 0xDEADBEEF, WOFF, 2 };
+    m.mem_rd_resp = DCacheMSHR::MemRdResp{ true, 0, L };
     tick(m);
-    m.merge_req   = MSHR::MergeReq{};
-    m.mem_rd_resp = MSHR::MemRdResp{};
+    m.merge_req   = DCacheMSHR::MergeReq{};
+    m.mem_rd_resp = DCacheMSHR::MemRdResp{};
 
-    assert(m.entry(0).state == MSHR::State::FILL);
+    assert(m.entry(0).state == DCacheMSHR::State::FILL);
     assert(m.entry(0).validCnt == 2);
     assert(m.entry(0).hasWriteSlot);
 
@@ -393,49 +393,49 @@ static void test_merge_same_cycle_as_resp() {
 static void test_send_hold() {
     std::cout << "[T7] 发送保持 / 不可抢占 ... ";
 
-    MSHR m;
+    DCacheMSHR m;
     for (int i = 0; i < 2; ++i) {
-        m.alloc_req = MSHR::AllocReq{
+        m.alloc_req = DCacheMSHR::AllocReq{
             true, static_cast<Tag>(0x60 + i), 0, 0, false, 0, 0,
             static_cast<CpuId>(i), -1 };
         tick(m);
-        m.alloc_req = MSHR::AllocReq{};
+        m.alloc_req = DCacheMSHR::AllocReq{};
     }
-    assert(m.entry(0).state == MSHR::State::SEND);
-    assert(m.entry(1).state == MSHR::State::SEND);
+    assert(m.entry(0).state == DCacheMSHR::State::SEND);
+    assert(m.entry(1).state == DCacheMSHR::State::SEND);
 
     // 总线不 ready：entry0 被选中后必须保持
     m.mem_rd_ready = false;
-    const MSHR::MemRdReq first = m.sendReq();
+    const DCacheMSHR::MemRdReq first = m.sendReq();
     assert(first.en && first.entry == 0);
     const Addr  addr0 = first.addr;
     const BusId id0   = first.id;
 
     for (int k = 0; k < 3; ++k) {
-        const MSHR::MemRdReq s = m.sendReq();
+        const DCacheMSHR::MemRdReq s = m.sendReq();
         assert(s.en && s.entry == 0);
         assert(s.addr == addr0 && s.id == id0);
         tick(m);
     }
-    assert(m.entry(0).state == MSHR::State::SEND);
-    assert(m.entry(1).state == MSHR::State::SEND);
+    assert(m.entry(0).state == DCacheMSHR::State::SEND);
+    assert(m.entry(1).state == DCacheMSHR::State::SEND);
 
     // 握手成功后才允许下一个
     m.mem_rd_ready = true;
-    const MSHR::MemRdReq s = m.sendReq();
+    const DCacheMSHR::MemRdReq s = m.sendReq();
     assert(s.en && s.entry == 0);
     tick(m);
     m.mem_rd_ready = false;
 
-    assert(m.entry(0).state == MSHR::State::MISS_WAIT);
-    assert(m.entry(1).state == MSHR::State::SEND);
+    assert(m.entry(0).state == DCacheMSHR::State::MISS_WAIT);
+    assert(m.entry(1).state == DCacheMSHR::State::SEND);
 
     std::cout << "ok\n";
 }
 
 // -------------------------------------------------------------
 int main() {
-    std::cout << "=== MSHR black-box test ===\n";
+    std::cout << "=== DCacheMSHR black-box test ===\n";
 
     test_lifecycle();
     test_merge();
@@ -445,6 +445,6 @@ int main() {
     test_merge_same_cycle_as_resp();
     test_send_hold();
 
-    std::cout << "=== all MSHR tests passed ===\n";
+    std::cout << "=== all DCacheMSHR tests passed ===\n";
     return 0;
 }

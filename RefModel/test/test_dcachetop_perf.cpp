@@ -1,6 +1,6 @@
-// test_cachetop_perf.cpp
+// test_dcachetop_perf.cpp
 // =============================================================
-// CacheTop 局部性性能测试
+// DCacheTop 局部性性能测试
 //
 // 设计目标：把"时间局部性"和"空间局部性"作为受控变量，而不是只做
 // 顺序流 / 纯随机 / 容量扫描。
@@ -18,7 +18,7 @@
 //   - 地址 = line * 64 + wordOff * 4，字对齐。
 //
 // 统计拆分：
-//   1) 整体：命中率 / 吞吐 / 延迟 / MSHR / WBB / Stall。
+//   1) 整体：命中率 / 吞吐 / 延迟 / DCacheMSHR / WBB / Stall。
 //   2) 阶段：60% 同地址阶段 vs 0% 随机阶段。
 //   3) 局部性类别：
 //        - same address            同地址（时间局部性）
@@ -29,10 +29,10 @@
 // 正确性：每次读响应都与按程序顺序维护的影子内存比对。
 //
 // 编译：
-//   make run-perf
+//   make run-dcache-perf
 // =============================================================
 
-#include "CacheTop.hpp"
+#include "DCacheTop.hpp"
 
 #include <algorithm>
 #include <cassert>
@@ -157,7 +157,7 @@ struct CpuReq {
 struct ClassStats {
     uint64_t reqs   = 0;
     uint64_t hits   = 0;   // Cache 命中
-    uint64_t merges = 0;   // MSHR 合并
+    uint64_t merges = 0;   // DCacheMSHR 合并
 
     uint64_t reads       = 0, readHits  = 0, readMerges  = 0;
     uint64_t writes      = 0, writeHits = 0, writeMerges = 0;
@@ -189,7 +189,7 @@ struct PhaseReport {
     uint64_t cycles = 0;
     bool timedOut = false;
 
-    CacheTop::PerfCounters perf{};
+    DCacheTop::PerfCounters perf{};
 
     double   mshrAvg = 0, wbbAvg = 0, lockAvg = 0, rdQAvg = 0, wrQAvg = 0;
     uint64_t mshrMax = 0, wbbMax = 0, lockMax = 0;
@@ -221,9 +221,9 @@ struct PhaseReport {
     }
 };
 
-static CacheTop::PerfCounters diffPerf(const CacheTop::PerfCounters& a,
-                                       const CacheTop::PerfCounters& b) {
-    CacheTop::PerfCounters d;
+static DCacheTop::PerfCounters diffPerf(const DCacheTop::PerfCounters& a,
+                                       const DCacheTop::PerfCounters& b) {
+    DCacheTop::PerfCounters d;
 #define D(f) d.f = b.f - a.f
     D(s1Accepted); D(cpuReads); D(cpuWrites);
     D(readHits); D(writeHits); D(hitUnderMiss);
@@ -241,7 +241,7 @@ static CacheTop::PerfCounters diffPerf(const CacheTop::PerfCounters& a,
 // Harness
 // -------------------------------------------------------------
 struct Harness {
-    CacheTop top;
+    DCacheTop top;
     SimpleMem mem;
 
     std::deque<CpuReq> reqs;
@@ -249,7 +249,7 @@ struct Harness {
 
     // §3.4：CPU ID 只有 ID_WIDTH 位，激励不得越界。
     // 这里用一个小池子：请求被接收时分配、响应返回时归还。
-    // 在途请求上界 = 16(MSHR) + 1(Stage2) + 8(响应队列) = 25 < CPU_ID_LIMIT，
+    // 在途请求上界 = 16(DCacheMSHR) + 1(Stage2) + 8(响应队列) = 25 < CPU_ID_LIMIT，
     // 因此池子永远不会空（空了就说明设计或激励违反了 §3.4）。
     std::deque<CpuId> freeIds_;
 
@@ -280,7 +280,7 @@ struct Harness {
     ClassStats locStats[LOC_CLASSES];
     ClassStats phaseLocStats[2][LOC_CLASSES];
 
-    CacheTop::PerfCounters perfBefore{};
+    DCacheTop::PerfCounters perfBefore{};
 
     Harness(int rdLat = 8, int wrLat = 8) {
         mem.rdLatency = rdLat;
@@ -542,7 +542,7 @@ struct Harness {
         timedOut = ((rdCount + wrCount) < target);
         if (!lastRespSet) lastRespCycle = cycles;
 
-        // 等 MSHR / WBB / WayLock 全部排空，统计写回尾巴
+        // 等 DCacheMSHR / WBB / WayLock 全部排空，统计写回尾巴
         const uint64_t drainStart = cycles;
         while (!(mshrEmpty() && wbbEmpty() && allLocksFree()) &&
                (cycles - drainStart) < 200000)
@@ -729,7 +729,7 @@ static void printReport(const PhaseReport& r) {
                   << " (effective " << r.writeEffRate() * 100.0 << "%)";
     std::cout << "\n";
 
-    std::cout << " MSHR      : allocs=" << r.perf.mshrAllocs
+    std::cout << " DCacheMSHR      : allocs=" << r.perf.mshrAllocs
               << " merges=" << r.perf.mshrMerges
               << " (R=" << r.perf.readMerges << " W=" << r.perf.writeMerges << ")"
               << " avg=" << std::setprecision(2) << r.mshrAvg
@@ -889,7 +889,7 @@ static void printObservations(const PhaseReport& r,
               << r.loc[LOC_SAME_LINE_WORD].effHitRate() * 100.0
               << "%。\n";
 
-    std::cout << "- MSHR 合并：读 " << r.perf.readMerges
+    std::cout << "- DCacheMSHR 合并：读 " << r.perf.readMerges
               << " 次，写 " << r.perf.writeMerges
               << " 次；mshrAllocs=" << r.perf.mshrAllocs << "。\n";
 
@@ -928,13 +928,13 @@ int main() {
     const uint32_t SEED = 0x5EED1234u;
 
     std::cout << "================================================================\n";
-    std::cout << " CacheTop locality performance test\n";
+    std::cout << " DCacheTop locality performance test\n";
     std::cout << " workload : 1024 cache lines = 64KB, " << N << " L/S\n";
     std::cout << " pattern  : 100 inst @ 60% same-address -> 100 inst @ 0% -> repeat\n";
     std::cout << " L/S      : 50/50 random, store data random\n";
     std::cout << " params   : sets=" << NUM_SETS << " ways=" << NUM_WAYS
               << " block=" << BLOCK_SIZE << "B"
-              << " MSHR=" << MSHR_ENTRIES
+              << " DCacheMSHR=" << MSHR_ENTRIES
               << " WBB=" << WBB_ENTRIES << "\n";
     std::cout << " memory   : rdLat=8, wrLat=8 (external assumption)\n";
     std::cout << "================================================================\n";
