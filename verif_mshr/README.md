@@ -37,7 +37,7 @@ framework阶段覆盖WBB两种编译配置的默认base启动，以及MSHR/DCach
 | --- | --- | --- | --- | --- |
 | WBB | `src/wbb/` | [sim_wbb](sim_wbb/Makefile) | `generated/wbb/` | [WBB_README](WBB_README.md) |
 | MSHR | `src/mshr/` | [sim_mshr](sim_mshr/Makefile) | `generated/mshr/` | [MSHR_README](MSHR_README.md) |
-| DCache顶层 | `src/dcache/` | [sim_dcache](sim_dcache/Makefile) | `generated/dcache/`（生成受阻） | [DCACHE_README](DCACHE_README.md) |
+| DCache顶层 | `src/dcache/` | [sim_dcache](sim_dcache/Makefile) | `generated/dcache/` | [DCACHE_README](DCACHE_README.md) |
 
 ```text
 verif_mshr/

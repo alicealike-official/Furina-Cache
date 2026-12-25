@@ -89,7 +89,6 @@ v2.0 将验证点闭合与覆盖率作为开发要求，包含功能覆盖率、
 | [verif_mshr](verif_mshr/README.md) | v2.0 IP 验证入口；WBB、MSHR 分别使用 sim_wbb、sim_mshr |
 | [RefModel/Cache](RefModel/Cache/README.md) | C++ Cache 及模块参考模型 |
 | [RefModel/MEM](RefModel/MEM/README.md) | C++ 稀疏内存 |
-| [Design/AXI](Design/AXI) | AXI 相关探索代码与笔记 |
 | [Architecture](Architecture) | 架构、接口契约、连接说明及设计取舍 |
 | [验证计划](验证计划) | 各版本验证点与 case 规划 |
 
