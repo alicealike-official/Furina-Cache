@@ -1,1 +1,1 @@
-# 各模块的仿真产物与生成RTL由sim_wbb/sim_mshr和generated子目录分别忽略。
+/generated/

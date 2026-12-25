@@ -1,0 +1,9 @@
+*.log
+work/
+novas.*
+verdiLog/
+ucli.key
+*.lock
+inter.*
+tr_db.log
+.__solver_cache__/
