@@ -7,7 +7,8 @@ COVERAGE_METRICS ?= line+cond+fsm+branch+tgl+assert
 COVERAGE_OPTIONS ?=
 COVERAGE_DATABASE ?= $(WORK_DIR)/simv.vdb
 TB = ./tb.f
-UVM_HOME = ../../verif_env/uvm-1.2
+# UVM_HOME = ../../verif_env/uvm-1.2
+UVM_OPTS = -ntb_opts uvm-1.2
 
 #可配置的线程数
 THREADS ?= 10
@@ -44,9 +45,7 @@ vcs_all: clean vcs_compile vcs_simulate
 vcs_compile: $(DIRS)
 	vcs -notice -debug_acc+all -j$(THREADS) -timescale=1ns/1ps \
         -sverilog -LDFLAGS -rdynamic -full64 \
-		+incdir+$(UVM_HOME)/src/ \
-		$(UVM_HOME)/src/uvm.sv \
-		$(UVM_HOME)/src/dpi/uvm_dpi.cc \
+		$(UVM_OPTS) \
 		../dpi/wbb_dpi.cpp \
 		-Mdir=$(CSRC_DIR) \
 		-cm $(COVERAGE_METRICS) $(COVERAGE_OPTIONS) \
