@@ -3,7 +3,8 @@
 export TEST_NAME = cache_basic_test
 DUT = ./dut.f
 TB = ./tb.f
-UVM_HOME = ../uvm-1.2
+# UVM_HOME = ../uvm-1.2
+UVM_OPTS = -ntb_opts uvm-1.2
 
 #可配置的线程数
 THREADS ?= 10
@@ -39,9 +40,7 @@ vcs_all: clean vcs_compile vcs_simulate
 vcs_compile: $(DIRS)
 	vcs -notice -debug_acc+all -j$(THREADS) -timescale=1ns/1ps \
         -sverilog -LDFLAGS -rdynamic -full64 \
-		+incdir+$(UVM_HOME)/src/ \
-		$(UVM_HOME)/src/uvm.sv \
-		$(UVM_HOME)/src/dpi/uvm_dpi.cc \
+		$(UVM_OPTS) \
 		-Mdir=$(CSRC_DIR) \
 		-cm line+cond+fsm+branch+tgl+assert \
   		-cm_dir $(WORK_DIR)/simv.vdb \
@@ -50,6 +49,10 @@ vcs_compile: $(DIRS)
 		-l $(VCS_COMP_LOG) \
 		-CFLAGS -DVCS \
 		-o $(SIMV)
+
+# 		+incdir+$(UVM_HOME)/src/ \
+# 		$(UVM_HOME)/src/uvm.sv \
+# 		$(UVM_HOME)/src/dpi/uvm_dpi.cc \
         
 vcs_simulate: $(SIMV) $(DUMP_TCL)
 	$(SIMV) \
