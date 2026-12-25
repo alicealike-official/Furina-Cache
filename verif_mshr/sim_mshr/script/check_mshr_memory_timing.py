@@ -26,12 +26,18 @@ def run_tool(command, name):
 
 def compile_harness():
     """只编译接口、真实UVM组件及C++适配，用独立顶层模拟内存读请求。"""
-    uvm = SIM_DIR / "../../verif_env/uvm-1.2/src"
+    # uvm = SIM_DIR / "../../verif_env/uvm-1.2/src"
+    # command = [
+    #     "vcs", "-full64", "-sverilog", "-timescale=1ns/1ps",
+    #     f"+incdir+{uvm}", "+incdir+../src/common/pkg",
+    #     "+incdir+../src/common/config", "+incdir+../src/common/component",
+    #     "+incdir+../src/mshr", str(uvm / "uvm.sv"), str(uvm / "dpi/uvm_dpi.cc"),
     command = [
         "vcs", "-full64", "-sverilog", "-timescale=1ns/1ps",
-        f"+incdir+{uvm}", "+incdir+../src/common/pkg",
+        "-ntb_opts", "uvm-1.2",
+        "+incdir+../src/common/pkg",
         "+incdir+../src/common/config", "+incdir+../src/common/component",
-        "+incdir+../src/mshr", str(uvm / "uvm.sv"), str(uvm / "dpi/uvm_dpi.cc"),
+        "+incdir+../src/mshr",
         "../generated/mshr/mshr_params_pkg.sv", "../src/common/interface/clk_rst_interface.sv",
         "../src/mshr/interface/mshr_interface.sv", "../src/common/pkg/clk_rst_pkg.sv",
         "../src/mshr/pkg/mshr_pkg.sv", "../test/adapter/mshr_memory_timing_check.sv",

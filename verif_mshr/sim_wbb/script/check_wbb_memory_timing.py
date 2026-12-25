@@ -26,12 +26,18 @@ def run_tool(command, name):
 
 def compile_harness():
     """编译现有包、monitor、memory driver 和 C++ DPI，使用独立的编译与运行目录。"""
-    uvm = SIM_DIR / "../../verif_env/uvm-1.2/src"
-    command = [
+    # uvm = SIM_DIR / "../../verif_env/uvm-1.2/src"
+    # command = [
+    #     "vcs", "-full64", "-sverilog", "-timescale=1ns/1ps",
+    #     f"+incdir+{uvm}", "+incdir+../src/common/pkg",
+    #     "+incdir+../src/common/config", "+incdir+../src/common/component",
+    #     "+incdir+../src/wbb", str(uvm / "uvm.sv"), str(uvm / "dpi/uvm_dpi.cc"),
+     command = [
         "vcs", "-full64", "-sverilog", "-timescale=1ns/1ps",
-        f"+incdir+{uvm}", "+incdir+../src/common/pkg",
+        "-ntb_opts", "uvm-1.2",
+        "+incdir+../src/common/pkg",
         "+incdir+../src/common/config", "+incdir+../src/common/component",
-        "+incdir+../src/wbb", str(uvm / "uvm.sv"), str(uvm / "dpi/uvm_dpi.cc"),
+        "+incdir+../src/wbb",
         "../generated/wbb/wbb_params_pkg.sv", "../src/common/interface/clk_rst_interface.sv",
         "../src/wbb/interface/wbb_interface.sv", "../src/common/pkg/clk_rst_pkg.sv",
         "../src/wbb/pkg/wbb_pkg.sv", "../test/adapter/wbb_memory_timing_check.sv",

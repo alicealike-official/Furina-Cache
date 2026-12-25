@@ -7,8 +7,8 @@ import sys
 
 sim = Path(__file__).resolve().parents[1]
 env = sim.parent
-repo = env.parent
-uvm = Path(os.environ.get("UVM_HOME", str(repo / "verif_env/uvm-1.2"))).resolve()
+# repo = env.parent
+# uvm = Path(os.environ.get("UVM_HOME", str(repo / "verif_env/uvm-1.2"))).resolve()
 checker = env / "src/wbb/bind/wbb_io_assertions.sv"
 trace = env / "test/assertions/wbb_io_assertions_test.sv"
 work = sim / "work/assertions"
@@ -28,9 +28,12 @@ for profile in ("strict", "delayed", "bind"):
     folder.mkdir(parents=True, exist_ok=True)
     binary = folder / "simv"
     command = ["vcs", "-full64", "-sverilog", "-timescale=1ns/1ps", "-Mdir=" + str(folder / "csrc"), "-o", str(binary)]
+    # if profile == "bind":
+    #     command += ["+incdir+" + str(uvm / "src"), str(uvm / "src/uvm.sv"),
+                        # str(env / "generated/wbb/wbb_params_pkg.sv"),
+    #                 str(uvm / "src/dpi/uvm_dpi.cc"), "-CFLAGS", "-DVCS",
     if profile == "bind":
-        command += ["+incdir+" + str(uvm / "src"), str(uvm / "src/uvm.sv"),
-                    str(uvm / "src/dpi/uvm_dpi.cc"), "-CFLAGS", "-DVCS",
+        command += ["-ntb_opts", "uvm-1.2", "-CFLAGS", "-DVCS",
                     str(env / "generated/wbb/wbb_params_pkg.sv"),
                     str(env / "src/wbb/interface/wbb_interface.sv"), str(checker),
                     str(env / "src/wbb/bind/bind_wbb.sv"),
