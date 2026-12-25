@@ -1,6 +1,6 @@
-# DCache 参考模型（RefModel/v2.1/DCache）
+# DCache 参考模型（RefModel/DCache）
 
-本目录是[DCache v2.1 规格](../../../Architecture/v2.1/DCache架构设计文档v2.1.md)的行为级 C++ 参考模型，按层拆分。三个 Layer 1 模块彼此独立、可单测，也共用同一套"每拍两步"的时序约定。
+本目录是[DCache v2.1 规格](../../Architecture/DCache架构设计文档v2.1.md)的行为级 C++ 参考模型，按层拆分。三个 Layer 1 模块彼此独立、可单测，也共用同一套"每拍两步"的时序约定。
 
 | 文件 | 类 | 职责 | 对应文档 |
 |---|---|---|---|
@@ -22,7 +22,7 @@ Layer 1（`DCacheMem` / `DCacheMSHR` / `WriteBackBuffer`）只做各自的存储
 
 `Config/param.cfg` 是唯一的参数源，`scripts/gen_params.py` 读取它、校验约束并生成：
 
-- C++：`RefModel/v2.1/Common/GeneratedParams.hpp`
+- C++：`RefModel/Common/GeneratedParams.hpp`
 - Spinal：`Design/Cache/src/main/scala/furina/dcache/GeneratedParamConfig.scala`
 
 `DCacheParams.hpp` 只从生成头文件导出常量，不再维护第二份数值。表中数值为当前参考配置，不是冻结值。
@@ -47,7 +47,7 @@ Layer 1（`DCacheMem` / `DCacheMSHR` / `WriteBackBuffer`）只做各自的存储
 # 修改 Config/param.cfg 后重新生成 C++ 与 Spinal 参数文件
 python3 scripts/gen_params.py
 python3 scripts/gen_params.py --check
-make -C RefModel/v2.1 run-config-contract
+make -C RefModel run-config-contract
 ```
 
 ---
@@ -226,7 +226,7 @@ void onFill(int set, int way);   // 填充写 Cache 拍（§10.3）
 
 ## 5. Stage2 统一判断
 
-[顶层模型](DCacheTop.hpp) 的所有 DCache 变体均使用 `cpu_ready = !s2Stuck_`。旧版 UVM 的[独立模型](../../v2.0/DCache/README.md)保留保守准入。`baseline` 在这里表示固定 MSHR 和固定 WBB 的 v2.1 对照配置。
+[顶层模型](DCacheTop.hpp) 的所有 DCache 变体均使用 `cpu_ready = !s2Stuck_`。旧版 UVM 使用的 v2.0 独立模型保留在 v2.0 分支的 `RefModel/Cache/`，采用保守准入。`baseline` 在这里表示固定 MSHR 和固定 WBB 的 v2.1 对照配置。
 
 1. CPU 请求在 `cpu_valid && cpu_ready` 时被接收。调用方随后可提供下一笔请求，原 ID 保留到响应握手。
 2. Stage2 用锁存的请求判断 Cache、MSHR 和 WBB。命中不需要空 Entry，脏替换才需要预留 WBB。任一响应队列满会阻止当前请求提交。
@@ -243,7 +243,7 @@ void onFill(int set, int way);   // 填充写 Cache 拍（§10.3）
 ## 6. 构建与自测
 
 ```bash
-cd RefModel/v2.1
+cd RefModel
 make run          # DCacheMem 测试（build/test_dcache_mem）
 make run-dcache-mshr
 make run-dcache-filldata         # 1 至 16 槽、池满等待、掩码历史和释放边界
@@ -327,7 +327,7 @@ top.cpuWriteResp_merged;
 | all | `DCacheTopAllShared` | 共享 DCacheMSHR + 数据槽/Track 解耦 WBB |
 
 ```bash
-cd RefModel/v2.1
+cd RefModel
 make run-dcache-perf-matrix
 ./build/test_dcachetop_perf_matrix baseline    # 只跑原模型
 ./build/test_dcachetop_perf_matrix shared      # 共享 DCacheMSHR

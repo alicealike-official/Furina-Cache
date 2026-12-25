@@ -1,11 +1,11 @@
-# ICache 参考模型（RefModel/v2.1/ICache）
+# ICache 参考模型（RefModel/ICache）
 
-本目录是 `Architecture/v2.1/ICache架构设计文档v2.1.md` 的行为级 C++ 参考模型。当前同时保留两种 MSHR 组织供对比：
+本目录是 `Architecture/ICache架构设计文档v2.1.md` 的行为级 C++ 参考模型。当前同时保留两种 MSHR 组织供对比：
 
 - **非共享基线**：固定 `MSHR_ENTRIES × MSHR_MAX_PENDING`（4 Entry × 4 Slot），每个 Entry 自带 Slot 数组和 `fillData`；
 - **共享池方案 B**：Entry 指针池（最大条目数等于 Slot 总数 8）+ 全局共享 Slot 池（8 个）+ 全局共享 FillData 池（2 个），内存读响应采用 valid/ready 反压。
 
-公共类型与可插拔替换策略来自 `RefModel/v2.1/Common/`。
+公共类型与可插拔替换策略来自 `RefModel/Common/`。
 
 构造时可用 `cache::Geometry{容量字节数, 路数}` 指定每个模型的配置。例如 `ICacheTopShared top(cache::Geometry{65536, 4});` 使用 64 KiB、4 路、256 组。空参构造沿用 `ICacheParams.hpp` 的参考配置。非默认配置下，通过 `top.cache().geometry()` 获取实际的组数、路数和地址解码函数。
 
@@ -29,7 +29,7 @@
 ```sh
 python3 scripts/gen_params.py
 python3 scripts/gen_params.py --check
-make -C RefModel/v2.1 run-config-contract
+make -C RefModel run-config-contract
 ```
 
 ## 文件
@@ -79,13 +79,13 @@ memReadResp: memReadResp_valid / memReadResp_ready, line, id
 
 ## 取指接收与提交
 
-两个模型都使用 [Stage2 统一判断](../../../Architecture/v2.1/ICache架构设计文档v2.1.md#101-cpuready-的精确条件)。`cpu_ready = !s2Stuck_`。Stage2 为空或本拍提交时可接收一笔新的取指，握手后请求由 ICache 保存。Stage1 只发起 R1 同步读，不预查新请求的 MSHR、可用路或响应队列。
+两个模型都使用 [Stage2 统一判断](../../Architecture/ICache架构设计文档v2.1.md#101-cpuready-的精确条件)。`cpu_ready = !s2Stuck_`。Stage2 为空或本拍提交时可接收一笔新的取指，握手后请求由 ICache 保存。Stage1 只发起 R1 同步读，不预查新请求的 MSHR、可用路或响应队列。
 
 - Stage2 用保存的地址判断命中，同时只查询一次 MSHR。Cache 命中无需空 Entry。分配新行才需要可替换路。
 - SEND、MISS_WAIT、FILL 和重放期间均可合并同行取指。固定槽检查匹配条目是否有空 Slot，共享池检查全局是否有空 Slot。每笔追加只保存新的请求 ID，复用同一条 64B 行和已有填充，不重复发读或写 W2。
-- 先计入 Stage2 实际提交的合并，再判断该条目是否已全部重放。旧尾重放同拍追加时，Entry、请求 Slot、FillData 和 Way Lock 全部保留。若同拍仅 Stage1 接收，旧条目仍正常释放，下一拍可直接命中。见[时序图](../../../Architecture/figures/v2.1_icache/fill-replay-merge.svg)。
+- 先计入 Stage2 实际提交的合并，再判断该条目是否已全部重放。旧尾重放同拍追加时，Entry、请求 Slot、FillData 和 Way Lock 全部保留。若同拍仅 Stage1 接收，旧条目仍正常释放，下一拍可直接命中。见[时序图](../../Architecture/figures/v2.1_icache/fill-replay-merge.svg)。
 - 响应队列满会阻止有效的 Stage2 请求提交，空闲的 Stage2 仍可接收一笔。冻结期间 R1 刷新原地址，W2、重放、内存应答和响应出队照常推进。
-- 读响应入队保持命中优先。连续命中可以延后重放，令共享池的 `memReadResp_ready` 保持低电平。见[握手时序图](../../../Architecture/figures/v2.1_icache/stage2-admission.svg)。
+- 读响应入队保持命中优先。连续命中可以延后重放，令共享池的 `memReadResp_ready` 保持低电平。见[握手时序图](../../Architecture/figures/v2.1_icache/stage2-admission.svg)。
 
 ## 非共享基线
 
@@ -139,7 +139,7 @@ MSHR_SHARED_FILL_SLOTS = 2   // 全局共享 FillData 池
 
 ## 测试
 
-在 `RefModel/v2.1/` 下运行：
+在 `RefModel/` 下运行：
 
 ```bash
 make run-icache-mem

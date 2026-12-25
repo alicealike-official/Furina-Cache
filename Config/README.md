@@ -6,7 +6,7 @@
 
 - `param.cfg`：人工编辑的 v2.1 参数；
 - `../scripts/gen_params.py`：解析、校验并生成两种语言的参数文件；
-- `../RefModel/v2.1/Common/GeneratedParams.hpp`：C++ 生成参数头文件；
+- `../RefModel/Common/GeneratedParams.hpp`：C++ 生成参数头文件；
 - `../Design/Cache/src/main/scala/furina/dcache/GeneratedParamConfig.scala`：Spinal 生成参数对象。
 
 修改参数后执行：

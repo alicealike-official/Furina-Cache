@@ -2,7 +2,7 @@
 
 `cache::SparseMemory` 定义于 `SparseMemory.hpp`，使用 C++17 和 Cache 模型公共类型。
 没有 SystemC、TLM、线程、时钟或延迟调度依赖。
-旧实现及其 testbench/helper 已归档到 `RefModel/legacy/systemc`，不参与有效构建。
+旧实现及其 testbench/helper 保留在 v2.0 分支的 `RefModel/legacy/systemc`，不参与当前构建。
 
 ## API
 
@@ -21,10 +21,10 @@
 每字显式按低字节在低地址转换，不依赖CPU主机端序。
 最低字节地址对应 `Line[0][7:0]`，也对应 SV packed line 的 `[7:0]`。
 
-该类只维护存储内容。请求握手、延迟及乱序响应由测试或仿真环境控制。v2.1 的 Stage2 测试分别创建后端内存和 CPU 顺序视图，排空后检查写回结果。原 UVM 的 DPI 使用 [v2.0 独立内存](../../v2.0/MEM/README.md)。
+该类只维护存储内容。请求握手、延迟及乱序响应由测试或仿真环境控制。v2.1 的 Stage2 测试分别创建后端内存和 CPU 顺序视图，排空后检查写回结果。原 UVM 的 DPI 使用 v2.0 分支的 `RefModel/MEM/SparseMemory.hpp`。
 
 ```sh
-make -C RefModel/v2.1 run-memory run-dcache-stage2
+make -C RefModel run-memory run-dcache-stage2
 ```
 
 `run-memory` 覆盖跨页读写、初值、覆盖写、实例隔离、字节顺序、复位和非法参数。
