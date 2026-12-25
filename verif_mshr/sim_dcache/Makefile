@@ -7,7 +7,8 @@ COVERAGE_METRICS ?= line+cond+fsm+branch+tgl+assert
 COVERAGE_OPTIONS ?=
 COVERAGE_DATABASE ?= $(WORK_DIR)/simv.vdb
 TB = ./tb.f
-UVM_HOME = ../../verif_env/uvm-1.2
+# UVM_HOME = ../../verif_env/uvm-1.2
+UVM_OPTS = -ntb_opts uvm-1.2
 
 #可配置的线程数
 THREADS ?= 10
@@ -46,9 +47,7 @@ vcs_compile: $(DIRS)
 	@rm -f $(CSRC_DIR)/dcache_dpi.o $(CSRC_DIR)/mshr_dpi.o $(CSRC_DIR)/wbb_dpi.o
 	vcs -notice -debug_acc+all -j$(THREADS) -timescale=1ns/1ps \
         -sverilog -LDFLAGS -rdynamic -full64 \
-		+incdir+$(UVM_HOME)/src/ \
-		$(UVM_HOME)/src/uvm.sv \
-		$(UVM_HOME)/src/dpi/uvm_dpi.cc \
+		$(UVM_OPTS) \
 		../dpi/dcache_dpi.cpp ../dpi/mshr_dpi.cpp ../dpi/wbb_dpi.cpp \
 		-Mdir=$(CSRC_DIR) \
 		-cm $(COVERAGE_METRICS) $(COVERAGE_OPTIONS) \
@@ -58,6 +57,10 @@ vcs_compile: $(DIRS)
 		-l $(VCS_COMP_LOG) \
 		-CFLAGS "-DVCS -std=c++17" \
 		-o $(SIMV)
+
+#		+incdir+$(UVM_HOME)/src/ \
+# 		$(UVM_HOME)/src/uvm.sv \
+# 		$(UVM_HOME)/src/dpi/uvm_dpi.cc \
         
 vcs_simulate: $(SIMV) $(DUMP_TCL)
 	$(SIMV) \
@@ -101,11 +104,12 @@ check_compile:
 check_dpi:
 	@mkdir -p work/dpi
 	vcs -full64 -sverilog -timescale=1ns/1ps \
-	    +incdir+$(UVM_HOME)/src $(UVM_HOME)/src/uvm.sv $(UVM_HOME)/src/dpi/uvm_dpi.cc \
+		$(UVM_OPTS) \
 	    -f tb.f -f stub.f ../test/dcache/dcache_dpi_check.sv ../dpi/dcache_dpi.cpp ../dpi/mshr_dpi.cpp ../dpi/wbb_dpi.cpp \
 	    -top dcache_dpi_check +define+DCACHE_PORT_STUB -CFLAGS "-DVCS -std=c++17" \
 	    -Mdir=work/dpi/csrc -o work/dpi/simv -l work/dpi/compile.log
 	work/dpi/simv -l work/dpi/run.log
+# 	    +incdir+$(UVM_HOME)/src $(UVM_HOME)/src/uvm.sv $(UVM_HOME)/src/dpi/uvm_dpi.cc \
 
 check_framework:
 	python3 -B script/run_dcache_framework.py
