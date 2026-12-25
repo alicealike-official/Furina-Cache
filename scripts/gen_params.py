@@ -3,8 +3,8 @@
 
 The cfg is the single source of truth for v2.1 numeric parameters. This script
 validates all cross-parameter constraints, derives widths, and writes:
-  RefModel/v2.1/Common/GeneratedParams.hpp
-  Design/Cache/src/main/scala/furina/dcache/GeneratedParamConfig.scala
+  RefModel/Common/GeneratedParams.hpp
+  Design/Cache_v2.0/src/main/scala/furina/dcache/GeneratedParamConfig.scala
 """
 from __future__ import annotations
 
